@@ -184,6 +184,11 @@ export default function HomeTab({ route, navigation }) {
   const [notices, setNotices] = useState([]);
   const requiresSync = route.params?.requiresSync;
 
+  const getTodayDayMonth = () => {
+    const d = new Date();
+    return `${d.getDate()}-${d.getMonth() + 1}`;
+  };
+
   const actions = [
     { text: 'Timetable', position: 2, icon: 'calendar', navigate: 'Timetable' },
     { text: 'Scholarships', position: 5, icon: 'medal', navigate: 'Scholarship' },
@@ -238,7 +243,6 @@ export default function HomeTab({ route, navigation }) {
       const creds = credsRaw ? JSON.parse(credsRaw) : null;
       const att = attRaw ? JSON.parse(attRaw) : null;
       const mentor = mentorRaw ? JSON.parse(mentorRaw) : null;
-      if (timestampRaw) setNextSync(formatTimestamp(Number(timestampRaw) + 2 * 24 * 60 * 60 * 1000));
       if (creds) setSavedCredentials(creds);
       if (att) setSubjectAttendanceMap(calculateSubjectStats(att));
       if (basic || creds) {
@@ -249,6 +253,22 @@ export default function HomeTab({ route, navigation }) {
           percent_attendance: att?.theory_percentage || 0,
           mentor_name: mentor?.mentor?.split(')')?.[1]?.trim() || 'N/A',
         });
+      }
+      if (timestampRaw) {
+        const lastDate = new Date(Number(timestampRaw));
+        const nowDate = new Date();
+        const isSyncedToday =
+          lastDate.getDate() === nowDate.getDate() &&
+          lastDate.getMonth() === nowDate.getMonth();
+
+        if (isSyncedToday) {
+          const tomorrow = new Date(nowDate);
+          tomorrow.setDate(nowDate.getDate() + 1);
+          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          setNextSync(`${months[tomorrow.getMonth()]} ${tomorrow.getDate()}`);
+        } else {
+          setNextSync('Pending Today');
+        }
       }
       if (timetableRaw) setTodaysRemainingClasses(getTodaysRemainingClasses(JSON.parse(timetableRaw)));
     } catch (error) {
@@ -380,8 +400,7 @@ export default function HomeTab({ route, navigation }) {
   useEffect(() => {
     const checkSync = async () => {
       const lastSyncDate = await AsyncStorage.getItem('LAST_SYNC_DATE');
-      const todayStr = new Date().toISOString().slice(0, 10);
-      if (lastSyncDate !== todayStr) {
+      if (lastSyncDate !== getTodayDayMonth()) {
         setIsSyncing(true);
       }
     };
@@ -399,9 +418,8 @@ export default function HomeTab({ route, navigation }) {
 
   const handleSyncCompletion = async (status) => {
     if (status === 'DONE') {
-      const todayStr = new Date().toISOString().slice(0, 10);
       await AsyncStorage.setItem('DATA_TIMESTAMP', Date.now().toString());
-      await AsyncStorage.setItem('LAST_SYNC_DATE', todayStr);
+      await AsyncStorage.setItem('LAST_SYNC_DATE', getTodayDayMonth());
       await loadData();
       await loadNotices();
       setIsSyncing(false);
@@ -806,7 +824,7 @@ export default function HomeTab({ route, navigation }) {
                 <View style={[styles.noticeDateBadge, { backgroundColor: theme.primary + '15' }]}>
                   <Text style={{ color: theme.primary, fontSize: 11, fontWeight: '600' }}>{notice.date}</Text>
                 </View>
-                <Ionicons name="open-outline" size={18} color={theme.secondary} importantForAccessibility="no" />
+                <Ionicons name="open-outline" size={15} color={theme.secondary} importantForAccessibility="no" />
               </TouchableOpacity>
             ))
           )}
