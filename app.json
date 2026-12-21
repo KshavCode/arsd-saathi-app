@@ -2,7 +2,7 @@
   "expo": {
     "name": "ArsdSaathi",
     "slug": "arsdsaathi",
-    "version": "2.2.1",
+    "version": "2.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "arsdsaathi",
@@ -17,7 +17,7 @@
         "foregroundImage": "./assets/images/icon.png"
       },
       "package": "com.keshav.arsdsaathi",
-      "versionCode": 10,
+      "versionCode": 11,
       "intentFilters": [
         {
           "action": "VIEW",

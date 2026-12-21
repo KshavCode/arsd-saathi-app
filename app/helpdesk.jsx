@@ -45,7 +45,7 @@ export default function HelpdeskTab({ navigation }) {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <Header screenName={"HELPDESK"} navigation={navigation} />
-      
+
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {loading ? (
           <ActivityIndicator size="small" color={theme.primary} style={{ marginTop: 20 }} accessibilityRole="progressbar" accessibilityLabel="Loading helpdesk contacts" />
@@ -56,9 +56,9 @@ export default function HelpdeskTab({ navigation }) {
               return (
                 <View key={index} style={styles.rowWrapper} accessibilityRole="listitem">
                   <View style={styles.row}>
-                    
+
                     {/* Text Info Group */}
-                    <View 
+                    <View
                       style={styles.infoContainer}
                       accessible={true}
                       accessibilityRole="text"
@@ -69,9 +69,9 @@ export default function HelpdeskTab({ navigation }) {
                       </View>
                       <Text style={[styles.inchargeText, { color: theme.text }]} numberOfLines={1} importantForAccessibility="no-hide-descendants">{item.incharge}</Text>
                     </View>
-                    
+
                     {/* Call Button */}
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={[styles.callButton, {backgroundColor: theme.success}]}
                       onPress={() => handleCall(item.phone)}
                       activeOpacity={0.7}
@@ -80,9 +80,9 @@ export default function HelpdeskTab({ navigation }) {
                       accessibilityHint={`Dials ${item.phone}`}
                     >
                       <Ionicons name="call" size={18} color={theme.background} importantForAccessibility="no" />
-                    </TouchableOpacity>  
+                    </TouchableOpacity>
                   </View>
-                  
+
                   {!isLastItem && <View style={[styles.divider, { backgroundColor: theme.border || '#E5E5EA' }]} />}
                 </View>
               );
