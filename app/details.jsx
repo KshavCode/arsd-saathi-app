@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Animatable from 'react-native-animatable';
@@ -46,6 +46,34 @@ export default function AttendanceScreen({ navigation }) {
 }
 
 // Basic Details Tab
+function CopyIconButton({ onPress, size, color, successColor }) {
+  const [copied, setCopied] = useState(false);
+  const timeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
+  const handlePress = async () => {
+    await onPress();
+    setCopied(true);
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    timeoutRef.current = setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <TouchableOpacity onPress={handlePress}>
+      <Ionicons
+        name={copied ? 'checkmark-outline' : 'copy-outline'}
+        size={size}
+        color={copied ? successColor : color}
+      />
+    </TouchableOpacity>
+  );
+}
+
 function BasicView() {
   const {theme} = useTheme();
   const [profileData, setProfileData] = useState(null);
@@ -110,9 +138,7 @@ function BasicView() {
         <Text style={[styles.detailLabel, { color: theme.secondary }]}>{label}</Text>
         <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }} >
           <Text style={[styles.detailValue, { color: theme.text }]}>{value || "N/A"}</Text>
-          <TouchableOpacity onPress={()=>handleCopy(value)}>
-            <Ionicons name='copy-outline' size={15} color={theme.secondary}  />
-          </TouchableOpacity>
+          <CopyIconButton onPress={() => handleCopy(value)} size={15} color={theme.secondary} successColor={theme.success} />
         </View>
       </View>
     </Animatable.View>
@@ -197,9 +223,7 @@ function FacultyView() {
           <View style={styles.headerTextCtx}>
             <View style={{flexDirection:'row', alignItems:'center', justifyContent:'space-between'}}>
               <Text style={[styles.teacherName, { color: theme.text }]}>{titleCase(facultyName)}</Text>
-              <TouchableOpacity onPress={()=>handleCopy(titleCase(facultyName), data.FAC_CODE, paperName, data.PAPER_ID, section)}>
-                <Ionicons name='copy-outline' size={20} color={theme.text} />
-              </TouchableOpacity>
+              <CopyIconButton onPress={() => handleCopy(titleCase(facultyName), data.FAC_CODE, paperName, data.PAPER_ID, section)} size={20} color={theme.text} successColor={theme.success} />
             </View>
             <Text style={[styles.teacherCode, { color: theme.secondary }]}>{data.FAC_CODE ? `Faculty Code: ${data.FAC_CODE}` : "No Code"}</Text>
           </View>
