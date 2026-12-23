@@ -1,23 +1,22 @@
-import { Colors } from '@/constants/themeStyle';
 import { toastConfig } from '@/constants/toastConfig';
+import { ThemeProvider } from '@/context/ThemeContext';
+import { useTheme } from '@/hooks/useTheme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createStackNavigator } from '@react-navigation/stack';
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 
 import Attendance from './attendance';
 import Details from './details';
 import Faq from './faq';
+import HelpDesk from './helpdesk';
 import Home from './home';
 import Login from './index';
 import Notice from './notice';
+import Scholarship from './scholarship';
 import Timetable from './timetable';
 import Whatsnew from './whatsnew';
-import HelpDesk from './helpdesk';
-import Scholarship from './scholarship';
-
-import { ThemeContext, ThemeProvider } from '@/context/ThemeContext';
 
 const Stack = createStackNavigator();
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
@@ -44,7 +43,7 @@ function StackContent() {
   const [isAppReady, setIsAppReady] = useState(false);
   const [initialRoute, setInitialRoute] = useState('Login');
   const [homeParams, setHomeParams] = useState({ requiresSync: false });
-  const { isDarkMode } = useContext(ThemeContext);
+  const { theme } = useTheme();
 
   useEffect(() => {
     const verifySession = async () => {
@@ -81,11 +80,10 @@ function StackContent() {
     verifySession();
   }, []);
 
-  const currentBackgroundColor = isDarkMode ? Colors.lostInBlue.background : Colors.Default.background;
   if (!isAppReady) {
     return (
-      <View style={{ flex: 1, backgroundColor: currentBackgroundColor, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color={isDarkMode ? Colors.lostInBlue.primary : Colors.Default.primary} />
+      <View style={{ flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color={theme.primary} />
       </View>
     );
   }

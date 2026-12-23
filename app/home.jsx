@@ -18,6 +18,7 @@ import { titleCase } from 'title-case';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH * 0.62;
 const CARD_GAP = 14;
+const THEME_COLUMNS = 3;
 
 const calculateSubjectStats = (att) => {
   if (!att) return {};
@@ -165,7 +166,7 @@ const CreditsItem = ({ item, theme }) => {
 };
 
 export default function HomeTab({ route, navigation }) {
-  const { theme, themeName, setThemeName, isDark } = useTheme();
+  const { theme, themeName, setThemeName, themeMode, cycleThemeMode, isDark } = useTheme();
   const [userData, setUserData] = useState({ name: 'Loading...', rollNo: '...', enrollmentNumber: '...' });
   const [savedCredentials, setSavedCredentials] = useState(null);
   const [devMessage, setDevMessage] = useState(null);
@@ -216,17 +217,6 @@ export default function HomeTab({ route, navigation }) {
     if (todayClasses.length === 0) return [];
     const sorted = [...todayClasses].sort((a, b) => parseTimeToMinutes(a.slot) - parseTimeToMinutes(b.slot));
     return sorted.filter((cls) => parseTimeToMinutes(cls.slot) > currentMinutes - 10);
-  };
-
-  const formatTimestamp = (ts) => {
-    if (!ts) return 'Never';
-    const d = new Date(parseInt(ts, 10));
-    const hrs = d.getHours();
-    const mins = d.getMinutes().toString().padStart(2, '0');
-    const ampm = hrs >= 12 ? 'PM' : 'AM';
-    const hr12 = hrs % 12 || 12;
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return `${months[d.getMonth()]} ${d.getDate()}, ${hr12}:${mins} ${ampm}`;
   };
 
   const loadData = useCallback(async () => {
@@ -479,33 +469,85 @@ export default function HomeTab({ route, navigation }) {
       {/* THEME MODAL */}
       <Modal visible={showThemeModal} transparent animationType="fade" onRequestClose={() => setShowThemeModal(false)} accessibilityViewIsModal={true}>
         <TouchableOpacity style={styles.modalBackdrop} activeOpacity={1} onPressOut={() => setShowThemeModal(false)} accessibilityRole="button" accessibilityLabel="Close theme selection">
-          <View style={[styles.modalListContainer, { backgroundColor: theme.background, width: '85%' }]} onStartShouldSetResponder={() => true}>
-            <Text style={[styles.modalListHeader, { color: theme.text, backgroundColor: theme.card }]} accessibilityRole="header">
-              Select Theme:
-            </Text>
-            <ScrollView style={{ maxHeight: 350 }}>
-              {Object.keys(Colors).map((name, index) => (
-                <TouchableOpacity
-                  key={name}
-                  style={[styles.dropdownItem, { backgroundColor: themeName === name ? theme.card + '70' : theme.background }]}
-                  onPress={() => setThemeName(name)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: themeName === name }}
-                  accessibilityLabel={`${name} theme`}
-                >
-                  <Animatable.Text
-                    style={{ fontSize: 18, color: themeName === name ? theme.primary : theme.text, fontWeight: themeName === name ? '800' : '500' }}
+          <View style={[styles.modalListContainer, { backgroundColor: theme.background, borderColor: theme.separator, width: SCREEN_WIDTH >= 600 ? '70%' : '88%' }]} onStartShouldSetResponder={() => true}>
+            <View style={[styles.themeModalHeader, { backgroundColor: theme.card, borderBottomColor: theme.separator }]}>
+              <Text style={[styles.modalListHeader, { color: theme.text }]} accessibilityRole="header">
+                Select Theme:
+              </Text>
+              <TouchableOpacity
+                onPress={cycleThemeMode}
+                style={[styles.modeToggleChip, { backgroundColor: theme.background, borderColor: theme.primary + '40' }]}
+                accessibilityRole="button"
+                accessibilityLabel={`Appearance mode: ${themeMode || 'System'}. Tap to switch between System, Light, and Dark.`}
+              >
+                <Ionicons
+                name={themeMode === 'Dark' ? 'moon' : themeMode === 'Light' ? 'sunny' : null}
+                size={15}
+                color={theme.primary}
+                />
+                <Text style={{ color: theme.text, fontWeight: '700', fontSize: 13 }}>{themeMode || 'System'}</Text>
+                <Ionicons name="swap-vertical-outline" size={15} color={theme.primary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={styles.themeGridContainer} showsVerticalScrollIndicator={false}>
+              {Object.keys(Colors).map((name, index) => {
+                const isSelected = themeName === name;
+                const previewPalette = Colors[name]?.[isDark ? 'dark' : 'light'] || Colors.Default.light;
+                const cellWidth = THEME_COLUMNS === 3 ? '31.5%' : '48%';
+
+                return (
+                  <Animatable.View
+                    key={name}
                     animation="fadeInUp"
-                    duration={300}
-                    delay={index * 50}
+                    duration={250}
+                    delay={index * 30}
                     useNativeDriver
-                    importantForAccessibility="no"
+                    style={{ width: cellWidth }}
                   >
-                    {name}
-                  </Animatable.Text>
-                  {themeName === name && <Ionicons name="checkmark" size={16} color={theme.primary} importantForAccessibility="no" />}
-                </TouchableOpacity>
-              ))}
+                    <TouchableOpacity
+                      style={[
+                        styles.themeGridCell,
+                        {
+                          backgroundColor: isSelected ? theme.primary + '18' : theme.card,
+                          borderColor: isSelected ? theme.primary : theme.separator,
+                          borderWidth: isSelected ? 1 : .5,
+                        },
+                      ]}
+                      onPress={() => setThemeName(name)}
+                      activeOpacity={0.75}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSelected }}
+                      accessibilityLabel={`${name} theme`}
+                    >
+                      {/* Live Color Swatch Preview */}
+                      <View style={styles.themeSwatchRow} importantForAccessibility="no-hide-descendants">
+                        <View style={[styles.swatchCircle, { backgroundColor: previewPalette.primary }]} />
+                        <View style={[styles.swatchCircle, { backgroundColor: previewPalette.secondary, borderWidth: 1, borderColor: theme.separator }]} />
+                        {isSelected && (
+                          <View style={[styles.selectedBadge, { backgroundColor: theme.primary }]}>
+                            <Ionicons name="checkmark" size={11} color={theme.card} />
+                          </View>
+                        )}
+                      </View>
+
+                      <Text
+                        style={[
+                          styles.themeCellTitle,
+                          {
+                            color: isSelected ? theme.primary : theme.text,
+                            fontWeight: isSelected ? '800' : '600',
+                          },
+                        ]}
+                        numberOfLines={1}
+                        importantForAccessibility="no"
+                      >
+                        {name}
+                      </Text>
+                    </TouchableOpacity>
+                  </Animatable.View>
+                );
+              })}
             </ScrollView>
           </View>
         </TouchableOpacity>
@@ -685,7 +727,7 @@ export default function HomeTab({ route, navigation }) {
           </View>
           {isAttendanceLow && (
             <Text style={[styles.warningText, { color: theme.error }]} importantForAccessibility="no">
-              * Below 67%.
+              - Below 67%.
             </Text>
           )}
         </TouchableOpacity>
@@ -785,7 +827,7 @@ export default function HomeTab({ route, navigation }) {
 
         {/* Notices Section */}
         <View style={[styles.noticesCard, { backgroundColor: theme.card, borderColor: theme.primary + '30' }]} accessible={true} accessibilityLabel="Recent Notices">
-          <View style={[styles.noticesHeader]}>
+          <View style={styles.noticesHeader}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Ionicons name="megaphone" size={20} color={theme.primary} importantForAccessibility="no" />
               <Text style={[styles.noticesHeaderTitle, { color: theme.primary }]}>Notices</Text>
@@ -795,10 +837,10 @@ export default function HomeTab({ route, navigation }) {
               accessibilityRole="button"
               accessibilityLabel="See all notices"
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              style={[styles.seeAllButton, {justifyContent:'center', alignItems:'center', flexDirection:'row', gap:2}]}
+              style={styles.seeAllButton}
             >
               <Text style={{ color: theme.primary, fontWeight: '700', fontSize: 14 }}>See all</Text>
-              <Ionicons name='chevron-forward' size={15} color={theme.primary} />
+              <Ionicons name="chevron-forward" size={15} color={theme.primary} />
             </TouchableOpacity>
           </View>
 
@@ -958,12 +1000,13 @@ const styles = StyleSheet.create({
   metaText: { fontSize: 12, fontWeight: '700' },
   paginationIndicatorRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 14, gap: 6 },
   pagerDot: { height: 6, borderRadius: 3 },
-  noticesCard: { marginBottom: 20, borderRadius: 10, borderWidth: 1, overflow: 'hidden', paddingVertical:10 },
+  noticesCard: { marginBottom: 20, borderRadius: 10, borderWidth: 1, overflow: 'hidden', paddingVertical: 10 },
   noticesHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 7, paddingBottom: 8 },
   noticesHeaderTitle: { fontWeight: 'bold', fontSize: 17, letterSpacing: 0.2 },
+  seeAllButton: { justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 2 },
   emptyNoticesBox: { padding: 18, alignItems: 'center', justifyContent: 'center' },
   noticeRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 10 },
-  noticeTitle: { flex: 1, fontSize: 13, marginRight: 7},
+  noticeTitle: { flex: 1, fontSize: 13, marginRight: 7 },
   noticeDateBadge: { borderRadius: 5, paddingHorizontal: 8, paddingVertical: 2, marginRight: 3 },
   footerContainer: { borderRadius: 24, padding: 20, marginTop: 10, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
   footerGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 15 },
@@ -986,7 +1029,59 @@ const styles = StyleSheet.create({
   linkIcon: { marginLeft: 4, flexShrink: 0 },
   modalListContainer: { width: '100%', borderRadius: 16, borderWidth: 1, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 10, elevation: 10 },
   modalListHeader: { fontSize: 12, fontWeight: 'bold', textTransform: 'uppercase', padding: 16 },
-  dropdownItem: { paddingVertical: 16, paddingHorizontal: 20, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5 },
+  themeModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: 1,
+    paddingHorizontal: 10
+  },
+  modeToggleChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  themeGridContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    padding: 10,
+    rowGap: 10,
+  },
+  themeGridCell: {
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  themeSwatchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  swatchCircle: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+  },
+  selectedBadge: {
+    marginLeft: 'auto',
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  themeCellTitle: {
+    fontSize: 13,
+    letterSpacing: -0.2,
+  },
   fabContainer: { position: 'absolute', right: 20, alignItems: 'flex-end', zIndex: 999 },
   fabActionsContainer: { marginBottom: 15, alignItems: 'flex-end', gap: 12 },
   fabActionRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
