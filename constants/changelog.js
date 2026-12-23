@@ -1,43 +1,43 @@
 export const UPDATES_DATA = {
-    date: "September 2026",
+    date: "January 2026",
     updates: [
-        { 
-            title: "Fast Login", 
-            desc: "Credentials verify in seconds, routing you straight to your dashboard while details load smoothly in the background." 
+        {
+            title: "Notices & Announcements",
+            desc: "The button has been relocated to the Home Screen for improved experience."
         },
-        { 
-            title: "Today's Attendance Badges", 
-            desc: "Upcoming class cards now display live color-coded attendance percentage (Safe, Borderline, or Must Attend)." 
+        {
+            title: "Daily Sync",
+            desc: "The app now fetches your data on a daily basis instead of once every two days."
         },
-        { 
-            title: "Smart Timetable & Custom Subjects", 
-            desc: "Combined attendance and faculty subject lists with deduplication, plus an 'Add Custom' button for electives." 
+        {
+            title: "Themes Rework",
+            desc: "Every theme is now getting its own light and dark version."
         },
-        { 
-            title: "Proper Layout for Contributors", 
-            desc: "We thank all the testers for investing their time into supporting our app to publish on Play Store." 
+        {
+            title: "System Theme",
+            desc: "The App will follow your system theme by default. Can be manually configured."
         },
-        { 
-            title: "Tactile Haptic Feedback", 
-            desc: "Native subtle vibrations when switching tabs, stepping attendance counters, and saving timetable slots." 
+        {
+            title: "Attendance Table Rework",
+            desc: "Welcoming a brand new layout for attendance."
         },
     ],
     fixes: [
-        { 
-            title: "Login Page Cleanup", 
-            desc: "Incorrect credentials or portal issues are now clearly flagged on the login screen instead of failing silently." 
+        {
+            title: "HelpDesk Phone Numbers",
+            desc: "Phone number is now copied to your clipboard as a fallback to support newer Android versions."
         },
-        { 
-            title: "Missing Timetable Subjects", 
-            desc: "Fixed subject omissions when some teachers have not yet published attendance data." 
+        {
+            title: "ArsdSaathi Play Store Link",
+            desc: "The name of the app in the footer now redirects to the Play Store for easy sharing and update-checking."
         },
-        { 
-            title: "Memory & Battery Optimization", 
-            desc: "Cleaned up memory leaks, dangling timers, and duplicate fetches for improved battery life and stability." 
+        {
+            title: "Memory & Battery Optimization",
+            desc: "Cleaned up memory leaks, dangling timers, and duplicate fetches for improved battery life and stability."
         },
-        { 
-            title: "Name & Logo Rework", 
-            desc: "Navigates to the college website on pressing it." 
+        {
+            title: "Name & Logo Rework",
+            desc: "Navigates to the college website on pressing it."
         },
     ]
 };
