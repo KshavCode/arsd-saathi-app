@@ -1,6 +1,5 @@
 import OfflineBanner from '@/components/NoInternet';
 import { CREDITS_JSON_URL, DEV_MESSAGE_URL, FOOTER_JSON_URL, GENERATE_PASSWORD_URL, HELP_EMAIL } from '@/constants/links';
-import { Colors } from '@/constants/themeStyle';
 import { useTheme } from '@/hooks/useTheme';
 import ArsdScraper from '@/services/ArsdScraper';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -68,8 +67,7 @@ const CreditsItem = ({ item, theme }) => {
 };
 
 export default function Login({ navigation }) {
-  const { isDark } = useTheme();
-  const theme = isDark ? Colors.Default.dark : Colors.Default.light
+  const { theme, isDark } = useTheme();
   const [roll, setRoll] = useState('');
   const [fullName, setFullName] = useState('');
   const [passw, setPassw] = useState('');
