@@ -39,7 +39,7 @@ export const ThemeProvider = ({ children }) => {
   useEffect(() => {
     if (themeMode === 'Light') Appearance.setColorScheme('light');
     else if (themeMode === 'Dark') Appearance.setColorScheme('dark');
-    else Appearance.setColorScheme(null);
+    else Appearance.setColorScheme('unspecified');
   }, [themeMode]);
 
   const setThemeName = useCallback(async (newTheme) => {
