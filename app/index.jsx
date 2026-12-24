@@ -1,6 +1,6 @@
 import OfflineBanner from '@/components/NoInternet';
 import { CREDITS_JSON_URL, DEV_MESSAGE_URL, FOOTER_JSON_URL, GENERATE_PASSWORD_URL, HELP_EMAIL } from '@/constants/links';
-import { Colors } from "@/constants/themeStyle";
+import { useTheme } from "@/hooks/useTheme";
 import ArsdScraper from '@/services/ArsdScraper';
 import Ionicons from "@expo/vector-icons/Ionicons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -17,6 +17,7 @@ const { height } = Dimensions.get("window");
 const handleFeedback = () => Linking.openURL(`mailto:${HELP_EMAIL}?subject=ArsdSaathi Feedback&body=Name: \nRoll Number: \nScreenshots: \n\nIssue/Feedback: `);
 
 export default function Login({ navigation }) {
+  const { theme, isDark } = useTheme();
   const [roll, setRoll] = useState(""); 
   const [fullName, setFullName] = useState(""); 
   const [passw, setPassw] = useState("");
@@ -47,10 +48,10 @@ export default function Login({ navigation }) {
         text1: 'Missing Fields!', 
         text2: 'Please fill in all details.', 
         props: {
-          borderColor: Colors.Default.error, 
-          bg: Colors.Default.card, 
-          text1Color: Colors.Default.error, 
-          text2Color: Colors.Default.secondary
+          borderColor: theme.error,
+          bg: theme.card,
+          text1Color: theme.error,
+          text2Color: theme.secondary
         }
       });
     }
@@ -232,62 +233,62 @@ export default function Login({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F4F7FC" />
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={theme.background} />
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <SafeAreaView>
             <View style={styles.heroSection} importantForAccessibility="no-hide-descendants">
-              <View style={styles.logoWrapper}>
+              <View style={[styles.logoWrapper, { backgroundColor: theme.card, shadowColor: theme.primary }]}>
                 <Image source={require("../assets/images/icon.png")} style={styles.logo} resizeMode="contain" />
               </View>
             </View>
 
             {devMessage && devMessage.showMessage && (
-              <View style={styles.devCard} accessible={true} accessibilityRole="alert" accessibilityLabel={`Developer Note: ${devMessage.message}`}>
-                <Ionicons name="megaphone" size={20} color={Colors.Default.error} style={{marginRight: 10}} importantForAccessibility="no" />
+              <View style={[styles.devCard, isDark && { backgroundColor: theme.error + '18', borderColor: theme.error + '45' }]} accessible={true} accessibilityRole="alert" accessibilityLabel={`Developer Note: ${devMessage.message}`}>
+                <Ionicons name="megaphone" size={20} color={theme.error} style={{marginRight: 10}} importantForAccessibility="no" />
                 <View style={{flex: 1}} importantForAccessibility="no-hide-descendants">
-                  <Text style={styles.devTitle}>Developer Note</Text>
-                  <Text style={styles.devDesc}>{devMessage.message}</Text>
+                  <Text style={[styles.devTitle, isDark && { color: theme.error }]}>Developer Note</Text>
+                  <Text style={[styles.devDesc, isDark && { color: theme.text }]}>{devMessage.message}</Text>
                 </View>
               </View>
             )}
 
-            <View style={styles.formCard}>
-              <View style={styles.inputWrap}>
-                <Ionicons name="id-card-outline" size={20} color="#8E9EAF" style={styles.inputIcon} importantForAccessibility="no" />
-                <TextInput style={styles.input} placeholder="Roll No. (23/380XX)" placeholderTextColor="#8E9EAF" value={roll} onChangeText={setRoll} autoCapitalize="none" accessibilityLabel="College Roll Number" accessibilityHint="Enter your college roll number" />
+            <View style={[styles.formCard, { backgroundColor: theme.card }]}>
+              <View style={[styles.inputWrap, { backgroundColor: theme.background, borderColor: theme.borderColor || theme.separator }]}>
+                <Ionicons name="id-card-outline" size={20} color={theme.secondary} style={styles.inputIcon} importantForAccessibility="no" />
+                <TextInput style={[styles.input, { color: theme.text }]} placeholder="Roll No. (23/380XX)" placeholderTextColor={theme.secondary} value={roll} onChangeText={setRoll} autoCapitalize="none" accessibilityLabel="College Roll Number" accessibilityHint="Enter your college roll number" />
               </View>
-              <View style={styles.inputWrap}>
-                <Ionicons name="person-outline" size={20} color="#8E9EAF" style={styles.inputIcon} importantForAccessibility="no" />
-                <TextInput style={styles.input} placeholder="Full Name (As on ID Card)" placeholderTextColor="#8E9EAF" value={fullName} onChangeText={setFullName} accessibilityLabel="Full Name" accessibilityHint="Enter your full name exactly as it appears on your ID card" />
+              <View style={[styles.inputWrap, { backgroundColor: theme.background, borderColor: theme.borderColor || theme.separator }]}>
+                <Ionicons name="person-outline" size={20} color={theme.secondary} style={styles.inputIcon} importantForAccessibility="no" />
+                <TextInput style={[styles.input, { color: theme.text }]} placeholder="Full Name (As on ID Card)" placeholderTextColor={theme.secondary} value={fullName} onChangeText={setFullName} accessibilityLabel="Full Name" accessibilityHint="Enter your full name exactly as it appears on your ID card" />
               </View>
-              <View style={styles.inputWrap}>
-                <Ionicons name="key-outline" size={20} color="#8E9EAF" style={styles.inputIcon} importantForAccessibility="no" />
-                <TextInput style={styles.input} placeholder="Portal Password" placeholderTextColor="#8E9EAF" value={passw} onChangeText={setPassw} keyboardType="default" secureTextEntry={showPassword} accessibilityLabel="Portal Password" accessibilityHint="Enter your college portal password" />
+              <View style={[styles.inputWrap, { backgroundColor: theme.background, borderColor: theme.borderColor || theme.separator }]}>
+                <Ionicons name="key-outline" size={20} color={theme.secondary} style={styles.inputIcon} importantForAccessibility="no" />
+                <TextInput style={[styles.input, { color: theme.text }]} placeholder="Portal Password" placeholderTextColor={theme.secondary} value={passw} onChangeText={setPassw} keyboardType="default" secureTextEntry={showPassword} accessibilityLabel="Portal Password" accessibilityHint="Enter your college portal password" />
                 <TouchableOpacity onPress={()=>setShowPassword(!showPassword)} style={{height: "70%", width: "10%", alignItems:'center', justifyContent:'center'}}>
-                  <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={25} color={Colors.Default.primary} />
+                  <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={25} color={theme.primary} />
                 </TouchableOpacity>
               </View>
               <TouchableOpacity style={{marginBottom: 25, marginLeft:10, marginTop:-5, flexDirection: "row", gap: 5}} onPress={() => Linking.openURL(GENERATE_PASSWORD_URL)} accessibilityRole="link" accessibilityLabel="Need to generate a password? Opens in web browser.">
-                <Text style={[styles.linkText, {fontSize: 13}]} importantForAccessibility="no">First Time? Generate your Password?</Text>
-                <Ionicons name='open-outline' size={15} color={Colors.Default.primary} />
+                <Text style={[styles.linkText, {fontSize: 13, color: theme.primary}]} importantForAccessibility="no">First Time? Generate your Password?</Text>
+                <Ionicons name='open-outline' size={15} color={theme.primary} />
               </TouchableOpacity>
-              
-              <TouchableOpacity style={styles.consentWrap} onPress={() => setConsentGiven(!consentGiven)} activeOpacity={0.6} accessibilityRole="checkbox" accessibilityState={{ checked: consentGiven }} accessibilityLabel="I agree to the Terms and Privacy Policy">
-                <Ionicons name={consentGiven ? "checkmark-circle" : "ellipse-outline"} size={22} color={consentGiven ? Colors.Default.primary : "#CBD5E1"} style={{marginRight: 5}} importantForAccessibility="no" />
-                <Text style={styles.consentText} importantForAccessibility="no">I agree to the <Text style={styles.linkText} onPress={() => footerLinks.TERMS_URL && Linking.openURL(footerLinks.TERMS_URL)}>Terms</Text> & <Text style={styles.linkText} onPress={() => footerLinks.PRIVACY_URL && Linking.openURL(footerLinks.PRIVACY_URL)}>Privacy</Text></Text>
+
+              <TouchableOpacity style={[styles.consentWrap, { backgroundColor: theme.background }]} onPress={() => setConsentGiven(!consentGiven)} activeOpacity={0.6} accessibilityRole="checkbox" accessibilityState={{ checked: consentGiven }} accessibilityLabel="I agree to the Terms and Privacy Policy">
+                <Ionicons name={consentGiven ? "checkmark-circle" : "ellipse-outline"} size={22} color={consentGiven ? theme.primary : (isDark ? theme.secondary : "#CBD5E1")} style={{marginRight: 5}} importantForAccessibility="no" />
+                <Text style={[styles.consentText, { color: theme.secondary }]} importantForAccessibility="no">I agree to the <Text style={[styles.linkText, { color: theme.primary }]} onPress={() => footerLinks.TERMS_URL && Linking.openURL(footerLinks.TERMS_URL)}>Terms</Text> & <Text style={[styles.linkText, { color: theme.primary }]} onPress={() => footerLinks.PRIVACY_URL && Linking.openURL(footerLinks.PRIVACY_URL)}>Privacy</Text></Text>
               </TouchableOpacity>
-              
+
               <View style={styles.actionWrap}>
                 {isVerifying ? (
-                  <View style={[styles.submitBtn, { opacity: 0.9 }]} accessible={true} accessibilityState={{ busy: true }} accessibilityLabel={`Verifying credentials. ${progressMsg}`}>
+                  <View style={[styles.submitBtn, { backgroundColor: theme.primary, shadowColor: theme.primary, opacity: 0.9 }]} accessible={true} accessibilityState={{ busy: true }} accessibilityLabel={`Verifying credentials. ${progressMsg}`}>
                     <ActivityIndicator size="small" color="#FFF" style={{ marginRight: 10 }} />
                     <Text style={styles.submitText} importantForAccessibility="no">{progressMsg || "Verifying..."}</Text>
                   </View>
                 ) : (
-                  <TouchableOpacity style={[styles.submitBtn, !isReadyToSync && {backgroundColor: '#CBD5E1', elevation: 0}]} onPress={handleLogin} disabled={!isReadyToSync} accessibilityRole="button" accessibilityState={{ disabled: !isReadyToSync }} accessibilityLabel="Connect Account" accessibilityHint="Logs you in and syncs your college data">
+                  <TouchableOpacity style={[styles.submitBtn, { backgroundColor: theme.primary, shadowColor: theme.primary }, !isReadyToSync && {backgroundColor: isDark ? theme.separator : '#CBD5E1', elevation: 0}]} onPress={handleLogin} disabled={!isReadyToSync} accessibilityRole="button" accessibilityState={{ disabled: !isReadyToSync }} accessibilityLabel="Connect Account" accessibilityHint="Logs you in and syncs your college data">
                     <Text style={styles.submitText} importantForAccessibility="no">Connect Account</Text>
                     <Ionicons name="arrow-forward" size={20} color="#FFF" importantForAccessibility="no" />
                   </TouchableOpacity>
@@ -304,44 +305,70 @@ export default function Login({ navigation }) {
               )}
             </View>
 
+            <View style={styles.publicResourcesRow}>
+              <TouchableOpacity
+                style={[styles.publicResourceBtn, { backgroundColor: theme.card, borderColor: theme.borderColor || theme.separator }]}
+                onPress={() => navigation.navigate("Notice")}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="Notices"
+                accessibilityHint="View college notices without logging in"
+              >
+                <Ionicons name="megaphone-outline" size={20} color={theme.primary} importantForAccessibility="no" />
+                <Text style={[styles.publicResourceText, { color: theme.text }]} importantForAccessibility="no">Notices</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.publicResourceBtn, { backgroundColor: theme.card, borderColor: theme.borderColor || theme.separator }]}
+                onPress={() => navigation.navigate("Faq")}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="Chatbot"
+                accessibilityHint="Open ArsdSaathi FAQ chatbot without logging in"
+              >
+                <Ionicons name="chatbubble-ellipses-outline" size={20} color={theme.primary} importantForAccessibility="no" />
+                <Text style={[styles.publicResourceText, { color: theme.text }]} importantForAccessibility="no">Chatbot</Text>
+              </TouchableOpacity>
+            </View>
+
             <View style={styles.helpSection} accessible={true} accessibilityLabel="Login Issues? First, try your first name in capitals as the password. Second, visit the admin office for portal modifications.">
-              <Text style={styles.helpTitle} importantForAccessibility="no">Login Issues?</Text>
-              <Text style={styles.helpText} importantForAccessibility="no">Visit the admin office for portal modifications.</Text>
+              <Text style={[styles.helpTitle, { color: theme.text }]} importantForAccessibility="no">Login Issues?</Text>
+              <Text style={[styles.helpText, { color: theme.secondary }]} importantForAccessibility="no">Visit the admin office for portal modifications.</Text>
             </View>
 
         {/* Footer Section */}
-        <View style={[styles.footerContainer, { backgroundColor: Colors.Default.card, marginTop: 30 }]}>
+        <View style={[styles.footerContainer, { backgroundColor: theme.card, marginTop: 30 }]}>
           <View style={styles.footerGrid}>
-            <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.STUDENT_PORTAL_URL)} accessibilityRole="link"><Text style={[styles.footerLink, { color: Colors.Default.footer }]}>Official Portal</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.SAMARTH_URL)} accessibilityRole="link"><Text style={[styles.footerLink, { color: Colors.Default.footer }]}>Samarth eGov</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.FEES_PORTAL_URL)} accessibilityRole="link"><Text style={[styles.footerLink, { color: Colors.Default.footer }]}>Fee Payment</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.FEE_STRUCTURE_URL)} accessibilityRole="link"><Text style={[styles.footerLink, { color: Colors.Default.footer }]}>Fee Structure</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.LIBRARY_URL)} accessibilityRole="link"><Text style={[styles.footerLink, { color: Colors.Default.footer }]}>Library</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.SOCIETIES_URL)} accessibilityRole="link"><Text style={[styles.footerLink, { color: Colors.Default.footer }]}>Societies</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.HANDBOOK_URL)} accessibilityRole="link"><Text style={[styles.footerLink, { color: Colors.Default.footer }]}>Handbook</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.STUDENT_PORTAL_URL)} accessibilityRole="link"><Text style={[styles.footerLink, { color: theme.footer }]}>Official Portal</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.SAMARTH_URL)} accessibilityRole="link"><Text style={[styles.footerLink, { color: theme.footer }]}>Samarth eGov</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.FEES_PORTAL_URL)} accessibilityRole="link"><Text style={[styles.footerLink, { color: theme.footer }]}>Fee Payment</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.FEE_STRUCTURE_URL)} accessibilityRole="link"><Text style={[styles.footerLink, { color: theme.footer }]}>Fee Structure</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.LIBRARY_URL)} accessibilityRole="link"><Text style={[styles.footerLink, { color: theme.footer }]}>Library</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.SOCIETIES_URL)} accessibilityRole="link"><Text style={[styles.footerLink, { color: theme.footer }]}>Societies</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.HANDBOOK_URL)} accessibilityRole="link"><Text style={[styles.footerLink, { color: theme.footer }]}>Handbook</Text></TouchableOpacity>
           </View>
-          <View style={[styles.footerDivider, { backgroundColor: Colors.Default.separator }]} />
+          <View style={[styles.footerDivider, { backgroundColor: theme.separator }]} />
           <View style={styles.footerLegal}>
-            <TouchableOpacity onPress={() => Linking.openURL(footerLinks.TERMS_URL)} accessibilityRole="link"><Text style={[styles.footerLegalText, { color: Colors.Default.footer }]}>Terms & Conditions</Text></TouchableOpacity>
-            <Text style={{color: Colors.Default.separator}} importantForAccessibility="no">•</Text>
-            <TouchableOpacity onPress={() => Linking.openURL(footerLinks.PRIVACY_URL)} accessibilityRole="link"><Text style={[styles.footerLegalText, { color: Colors.Default.footer }]}>Privacy Policy</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => Linking.openURL(footerLinks.TERMS_URL)} accessibilityRole="link"><Text style={[styles.footerLegalText, { color: theme.footer }]}>Terms & Conditions</Text></TouchableOpacity>
+            <Text style={{color: theme.separator}} importantForAccessibility="no">•</Text>
+            <TouchableOpacity onPress={() => Linking.openURL(footerLinks.PRIVACY_URL)} accessibilityRole="link"><Text style={[styles.footerLegalText, { color: theme.footer }]}>Privacy Policy</Text></TouchableOpacity>
           </View>
           <View style={[styles.footerLegal, {marginTop: 15}]}>
-            <TouchableOpacity style={styles.footerItem} onPress={() => handleFeedback()} accessibilityRole="button"><Text style={[styles.footerLink, { color: Colors.Default.footer }]}>Report an Issue?</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.footerItem} onPress={() => handleFeedback()} accessibilityRole="button"><Text style={[styles.footerLink, { color: theme.footer }]}>Report an Issue?</Text></TouchableOpacity>
           </View>
           <View style={{flexDirection:'row', alignItems:'center', justifyContent:'space-evenly', marginTop:20}}>
-            <TouchableOpacity onPress={()=>Linking.openURL(footerLinks.FACEBOOK_LINK)} accessibilityRole="link" accessibilityLabel="Facebook"><Ionicons name='logo-facebook' size={20} color={Colors.Default.primary} importantForAccessibility="no" /></TouchableOpacity>
-            <TouchableOpacity onPress={()=>Linking.openURL(footerLinks.INSTAGRAM_LINK)} accessibilityRole="link" accessibilityLabel="Instagram"><Ionicons name='logo-instagram' size={20} color={Colors.Default.primary} importantForAccessibility="no" /></TouchableOpacity>
-            <TouchableOpacity onPress={()=>Linking.openURL(footerLinks.YOUTUBE_LINK)} accessibilityRole="link" accessibilityLabel="YouTube"><Ionicons name='logo-youtube' size={20} color={Colors.Default.primary} importantForAccessibility="no" /></TouchableOpacity>
-            <TouchableOpacity onPress={()=>Linking.openURL(footerLinks.X_LINK)} accessibilityRole="link" accessibilityLabel="X, formerly Twitter"><Ionicons name='logo-x' size={20} color={Colors.Default.primary} importantForAccessibility="no" /></TouchableOpacity>
-            <TouchableOpacity onPress={()=>Linking.openURL(footerLinks.LINKEDIN_LINK)} accessibilityRole="link" accessibilityLabel="LinkedIn"><Ionicons name='logo-linkedin' size={20} color={Colors.Default.primary} importantForAccessibility="no" /></TouchableOpacity>
+            <TouchableOpacity onPress={()=>Linking.openURL(footerLinks.FACEBOOK_LINK)} accessibilityRole="link" accessibilityLabel="Facebook"><Ionicons name='logo-facebook' size={20} color={theme.primary} importantForAccessibility="no" /></TouchableOpacity>
+            <TouchableOpacity onPress={()=>Linking.openURL(footerLinks.INSTAGRAM_LINK)} accessibilityRole="link" accessibilityLabel="Instagram"><Ionicons name='logo-instagram' size={20} color={theme.primary} importantForAccessibility="no" /></TouchableOpacity>
+            <TouchableOpacity onPress={()=>Linking.openURL(footerLinks.YOUTUBE_LINK)} accessibilityRole="link" accessibilityLabel="YouTube"><Ionicons name='logo-youtube' size={20} color={theme.primary} importantForAccessibility="no" /></TouchableOpacity>
+            <TouchableOpacity onPress={()=>Linking.openURL(footerLinks.X_LINK)} accessibilityRole="link" accessibilityLabel="X, formerly Twitter"><Ionicons name='logo-x' size={20} color={theme.primary} importantForAccessibility="no" /></TouchableOpacity>
+            <TouchableOpacity onPress={()=>Linking.openURL(footerLinks.LINKEDIN_LINK)} accessibilityRole="link" accessibilityLabel="LinkedIn"><Ionicons name='logo-linkedin' size={20} color={theme.primary} importantForAccessibility="no" /></TouchableOpacity>
           </View>
         </View>
-        <View style={[styles.creditsContainer, { backgroundColor: Colors.Default.card, borderColor: Colors.Default.border || Colors.Default.secondary + '25' }]}>
+        <View style={[styles.creditsContainer, { backgroundColor: theme.card, borderColor: theme.borderColor || theme.secondary + '25' }]}>
           <View style={styles.creditsHeader}>
-            <Text style={[styles.creditsText, { color: "#b61b2d" }]}>ArsdSaathi© v{Constants.expoConfig?.version || '2.0'}</Text>
+            <Text style={[styles.creditsText, { color: isDark ? "#cc8d92" : "#b61b2d" }]}>ArsdSaathi© v{Constants.expoConfig?.version || '2.0'}</Text>
           </View>
-              
+
           <View style={styles.creditsGrid}>
             {(Array.isArray(creditsData) && creditsData.length > 0 ? creditsData : [
               { name: "Keshav Pal", role: "Developer", link: footerLinks.KESHAV_URL || "https://kshavcode.me" }
@@ -349,7 +376,7 @@ export default function Login({ navigation }) {
               <CreditsItem
                 key={`${credit.name}-${idx}`}
                 item={credit}
-                theme={Colors.Default}
+                theme={theme}
               />
             ))}
           </View>
@@ -366,7 +393,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F4F7FC" },
   scrollContent: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 5 },
   heroSection: { alignItems: "center", marginTop: height * 0.05, marginBottom:20 },
-  logoWrapper: { width: 85, height: 85, backgroundColor: "#FFF", borderRadius: 24, alignItems: "center", justifyContent: "center", marginBottom: 0, elevation: 8, shadowColor: Colors.Default.primary, shadowOpacity: 0.15, shadowRadius: 10, shadowOffset: {width: 0, height: 8} },
+  logoWrapper: { width: 85, height: 85, backgroundColor: "#FFF", borderRadius: 24, alignItems: "center", justifyContent: "center", marginBottom: 0, elevation: 8, shadowOpacity: 0.15, shadowRadius: 10, shadowOffset: {width: 0, height: 8} },
   logo: { width: "70%", height: "70%" },
   devCard: { flexDirection: "row", backgroundColor: "#FEF2F2", padding: 10, borderRadius: 5, borderWidth: 1, borderColor: "#FECACA", marginBottom: 20 },
   devTitle: { fontSize: 14, fontWeight: "700", color: "#991B1B", marginBottom: 4 },
@@ -377,12 +404,11 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 15, color: "#0F172A", fontWeight: "500", height: "100%" },
   consentWrap: { flexDirection: 'row', alignItems: 'center', marginBottom: 7, backgroundColor: "#F8FAFC", borderRadius: 14 },
   consentText: { flex: 1, fontSize: 13, color: '#64748B' },
-  linkText: { color: Colors.Default.primary, fontWeight: '700', textDecorationLine: 'underline' },
+  linkText: { fontWeight: '700', textDecorationLine: 'underline' },
   actionWrap: { minHeight: 60, justifyContent: 'center' },
-  submitBtn: { backgroundColor: Colors.Default.primary, flexDirection: "row", alignItems: "center", justifyContent: "center", height: 56, borderRadius: 16, elevation: 6, shadowColor: Colors.Default.primary, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: {width: 0, height: 5} },
+  submitBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", height: 56, borderRadius: 16, elevation: 6, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: {width: 0, height: 5} },
   submitText: { color: "#FFF", fontSize: 16, fontWeight: "700", marginRight: 8 },
   loaderWrap: { alignItems: "center", gap: 10, paddingVertical: 10 },
-  loaderText: { fontSize: 14, color: Colors.Default.primary, fontWeight: "700" },
   helpSection: { paddingHorizontal: 10 },
   helpTitle: { fontSize: 16, fontWeight: "700", color: "#334155" },
   helpText: { fontSize: 13, color: "#64748B", lineHeight: 22 },
@@ -393,10 +419,12 @@ const styles = StyleSheet.create({
   modalIconBox: { width: 64, height: 64, borderRadius: 32, backgroundColor: "#EEF2FF", alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
   modalTitle: { fontSize: 22, fontWeight: '800', color: "#0F172A", marginBottom: 10 },
   modalText: { fontSize: 15, textAlign: 'center', color: "#64748B", lineHeight: 22, marginBottom: 25 },
-  btnPrimary: { flexDirection: 'row', width: '100%', backgroundColor: Colors.Default.primary, paddingVertical: 15, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   btnTextLight: { fontSize: 16, fontWeight: '700', color: "#FFF" },
   btnSecondary: { width: '100%', paddingVertical: 15, borderRadius: 16, borderWidth: 1.5, borderColor: "#E2E8F0", alignItems: 'center', justifyContent: 'center' },
   btnTextDark: { fontSize: 15, fontWeight: '700', color: "#334155" },
+  publicResourcesRow: { flexDirection: "row", gap: 12, marginBottom: 25 },
+  publicResourceBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, borderWidth: 1.5, paddingVertical: 15, paddingHorizontal: 14, elevation: 4, shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  publicResourceText: { fontSize: 15, fontWeight: "700" },
   textMuted: { color: "#94A3B8", fontSize: 14, fontWeight: '600' },
 
   footerContainer: { borderRadius: 24, padding: 20, marginTop: 10, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
