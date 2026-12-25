@@ -1,4 +1,5 @@
 import OfflineBanner from '@/components/NoInternet';
+import MenuDrawer from '@/components/MenuDrawer';
 import { CREDITS_JSON_URL, DEV_MESSAGE_URL, FOOTER_JSON_URL, HELP_EMAIL } from '@/constants/links';
 import { Colors } from '@/constants/themeStyle';
 import { useTheme } from '@/hooks/useTheme';
@@ -9,10 +10,10 @@ import CheckBox from 'expo-checkbox';
 import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
 import * as Linking from 'expo-linking';
-import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Dimensions, Image, Modal, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Dimensions, Image, Modal, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as Animatable from 'react-native-animatable';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { titleCase } from 'title-case';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -60,61 +61,6 @@ const openSafeUrl = (url) => {
   Linking.openURL(url).catch((err) => console.log('Failed to open URL:', err));
 };
 
-const CustomFAB = ({ actions, theme, navigation }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const insets = useSafeAreaInsets();
-  const bottomPadding = Math.max(insets.bottom + 20, 30);
-
-  return (
-    <>
-      {isOpen && (
-        <View style={styles.backdrop}>
-          <TouchableWithoutFeedback onPress={() => setIsOpen(false)} accessibilityRole="button" accessibilityLabel="Close menu">
-            <View style={{ flex: 1 }} />
-          </TouchableWithoutFeedback>
-        </View>
-      )}
-      <View style={[styles.fabContainer, { bottom: bottomPadding }]}>
-        {isOpen && (
-          <Animatable.View animation="fadeInUp" duration={200} style={styles.fabActionsContainer}>
-            {actions.map((action) => (
-              <TouchableOpacity
-                key={action.navigate}
-                style={styles.fabActionRow}
-                activeOpacity={0.8}
-                onPress={() => {
-                  setIsOpen(false);
-                  navigation.navigate(action.navigate);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`Navigate to ${action.text}`}
-              >
-                <View style={[styles.fabLabel, { backgroundColor: theme.card }]} importantForAccessibility="no-hide-descendants">
-                  <Text style={[styles.fabLabelText, { color: theme.text }]}>{action.text}</Text>
-                </View>
-                <View style={[styles.fabMiniIcon, { backgroundColor: theme.card }]} importantForAccessibility="no-hide-descendants">
-                  <Ionicons name={action.icon || 'ellipse'} size={20} color={theme.primary} />
-                </View>
-              </TouchableOpacity>
-            ))}
-          </Animatable.View>
-        )}
-        <TouchableOpacity
-          style={[styles.fabMain, { backgroundColor: theme.primary, shadowColor: theme.primary }]}
-          activeOpacity={0.8}
-          onPress={() => setIsOpen(!isOpen)}
-          accessibilityRole="button"
-          accessibilityLabel="Quick actions menu"
-          accessibilityState={{ expanded: isOpen }}
-        >
-          <Animatable.View transition="rotate" duration={500} style={{ transform: [{ rotate: isOpen ? '90deg' : '0deg' }] }} importantForAccessibility="no-hide-descendants">
-            <Ionicons name="ellipsis-vertical" size={30} color={theme.background} />
-          </Animatable.View>
-        </TouchableOpacity>
-      </View>
-    </>
-  );
-};
 
 const CreditsItem = ({ item, theme }) => {
   if (!item || !item.name) return null;
@@ -727,7 +673,7 @@ export default function HomeTab({ route, navigation }) {
           </View>
           {isAttendanceLow && (
             <Text style={[styles.warningText, { color: theme.error }]} importantForAccessibility="no">
-              - Below 67%.
+- Below 67%.
             </Text>
           )}
         </TouchableOpacity>
@@ -949,7 +895,7 @@ export default function HomeTab({ route, navigation }) {
       </ScrollView>
 
       <OfflineBanner />
-      <CustomFAB actions={actions} theme={theme} navigation={navigation} />
+      <MenuDrawer actions={actions} theme={theme} navigation={navigation} />
     </SafeAreaView>
   );
 }
@@ -1082,14 +1028,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     letterSpacing: -0.2,
   },
-  fabContainer: { position: 'absolute', right: 20, alignItems: 'flex-end', zIndex: 999 },
-  fabActionsContainer: { marginBottom: 15, alignItems: 'flex-end', gap: 12 },
-  fabActionRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  fabLabel: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 },
-  fabLabelText: { fontSize: 14, fontWeight: '700' },
-  fabMiniIcon: { width: 40, height: 40, borderRadius: 22, justifyContent: 'center', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 },
-  fabMain: { width: 50, height: 50, borderRadius: 30, justifyContent: 'center', alignItems: 'center', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 6 },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0, 0, 0, 0.6)', zIndex: 998, elevation: 10 },
   blockingModalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center', padding: 20 },
   blockingModalContent: { width: '90%', borderRadius: 24, padding: 24, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.3, shadowRadius: 20, elevation: 20 },
 });
