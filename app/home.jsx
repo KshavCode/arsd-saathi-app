@@ -53,6 +53,65 @@ const calculateSubjectStats = (att) => {
   return subMap;
 };
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+const FAB_ACTIONS = [
+  { text: 'Timetable', position: 2, icon: 'calendar', navigate: 'Timetable' },
+  { text: 'Scholarships', position: 5, icon: 'medal', navigate: 'Scholarship' },
+  { text: "What's New", position: 6, icon: 'build', navigate: 'Whatsnew' },
+  { text: 'Ask ArsdSaathi', position: 7, icon: 'help-circle', navigate: 'Faq' },
+  { text: 'HelpDesk', position: 8, icon: 'call', navigate: 'Helpdesk' },
+];
+
+const getTodayDayMonth = () => {
+  const d = new Date();
+  return `${d.getDate()}-${d.getMonth() + 1}`;
+};
+
+const parseTimeToMinutes = (timeStr) => {
+  if (!timeStr) return 0;
+  const [time, modifier] = timeStr.split(' ');
+  let [hours, minutes] = time.split(':').map(Number);
+  if (hours === 12) hours = 0;
+  if (modifier === 'PM') hours += 12;
+  return hours * 60 + minutes;
+};
+
+const getTodaysRemainingClasses = (timetableData) => {
+  if (!timetableData) return [];
+  const now = new Date();
+  const currentDay = now.getDay();
+  if (currentDay === 0) return [];
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const todayClasses = timetableData[currentDay - 1] || [];
+  if (todayClasses.length === 0) return [];
+  return [...todayClasses]
+    .sort((a, b) => parseTimeToMinutes(a.slot) - parseTimeToMinutes(b.slot))
+    .filter((cls) => parseTimeToMinutes(cls.slot) > currentMinutes - 10);
+};
+
+const fetchJsonWithCache = async (url, cacheKey, signal, timeoutMs = 5000) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onParentAbort = () => controller.abort();
+  signal?.addEventListener('abort', onParentAbort);
+
+  try {
+    const res = await fetch(`${url}?t=${Date.now()}`, { signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    await AsyncStorage.setItem(cacheKey, JSON.stringify(json));
+    return json;
+  } catch (err) {
+    if (err.name === 'AbortError') return null;
+    const cached = await AsyncStorage.getItem(cacheKey);
+    return cached ? JSON.parse(cached) : null;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onParentAbort);
+  }
+};
+
 const handleFeedback = () =>
   Linking.openURL(`mailto:${HELP_EMAIL}?subject=ArsdSaathi Feedback&body=Name: \nRoll Number: \nScreenshots: \n\nIssue/Feedback: `);
 
@@ -60,7 +119,6 @@ const openSafeUrl = (url) => {
   if (!url) return;
   Linking.openURL(url).catch((err) => console.log('Failed to open URL:', err));
 };
-
 
 const CreditsItem = ({ item, theme }) => {
   if (!item || !item.name) return null;
@@ -113,10 +171,18 @@ const CreditsItem = ({ item, theme }) => {
 
 export default function HomeTab({ route, navigation }) {
   const { theme, themeName, setThemeName, themeMode, cycleThemeMode, isDark } = useTheme();
-  const [userData, setUserData] = useState({ name: 'Loading...', rollNo: '...', enrollmentNumber: '...' });
+  const requiresSync = Boolean(route.params?.requiresSync);
+
+  const [userData, setUserData] = useState({
+    name: 'Loading...',
+    rollNo: '...',
+    enrollmentNumber: '...',
+    percent_attendance: 0,
+    mentor_name: 'N/A',
+  });
   const [savedCredentials, setSavedCredentials] = useState(null);
   const [devMessage, setDevMessage] = useState(null);
-  const [isSyncing, setIsSyncing] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(requiresSync);
   const [nextSync, setNextSync] = useState('Never');
   const [refreshing, setRefreshing] = useState(false);
   const [todaysRemainingClasses, setTodaysRemainingClasses] = useState([]);
@@ -129,56 +195,42 @@ export default function HomeTab({ route, navigation }) {
   const [footerLinks, setFooterLinks] = useState({});
   const [creditsData, setCreditsData] = useState([]);
   const [notices, setNotices] = useState([]);
-  const requiresSync = route.params?.requiresSync;
 
-  const getTodayDayMonth = () => {
-    const d = new Date();
-    return `${d.getDate()}-${d.getMonth() + 1}`;
-  };
-
-  const actions = [
-    { text: 'Timetable', position: 2, icon: 'calendar', navigate: 'Timetable' },
-    { text: 'Scholarships', position: 5, icon: 'medal', navigate: 'Scholarship' },
-    { text: "What's New", position: 6, icon: 'build', navigate: 'Whatsnew' },
-    { text: 'Ask ArsdSaathi', position: 7, icon: 'help-circle', navigate: 'Faq' },
-    { text: 'HelpDesk', position: 8, icon: 'call', navigate: 'Helpdesk' },
-  ];
-
-  const parseTimeToMinutes = (timeStr) => {
-    if (!timeStr) return 0;
-    const [time, modifier] = timeStr.split(' ');
-    let [hours, minutes] = time.split(':').map(Number);
-    if (hours === 12) hours = 0;
-    if (modifier === 'PM') hours += 12;
-    return hours * 60 + minutes;
-  };
-
-  const getTodaysRemainingClasses = (timetableData) => {
-    if (!timetableData) return [];
-    const now = new Date();
-    const currentDay = now.getDay();
-    if (currentDay === 0) return [];
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
-    const todayClasses = timetableData[currentDay - 1] || [];
-    if (todayClasses.length === 0) return [];
-    const sorted = [...todayClasses].sort((a, b) => parseTimeToMinutes(a.slot) - parseTimeToMinutes(b.slot));
-    return sorted.filter((cls) => parseTimeToMinutes(cls.slot) > currentMinutes - 10);
-  };
-
-  const loadData = useCallback(async () => {
+  const loadDashboardState = useCallback(async ({ isInitialBoot = false } = {}) => {
     try {
-      const [basicRaw, credsRaw, attRaw, mentorRaw, timestampRaw, timetableRaw] = await Promise.all([
-        AsyncStorage.getItem('BASIC_DETAILS'),
-        AsyncStorage.getItem('USER_CREDENTIALS'),
-        AsyncStorage.getItem('ATTENDANCE_DATA'),
-        AsyncStorage.getItem('MENTOR_DATA'),
-        AsyncStorage.getItem('DATA_TIMESTAMP'),
-        AsyncStorage.getItem('TIMETABLE_DATA'),
+      const pairs = await AsyncStorage.multiGet([
+        'BASIC_DETAILS',
+        'USER_CREDENTIALS',
+        'ATTENDANCE_DATA',
+        'MENTOR_DATA',
+        'DATA_TIMESTAMP',
+        'TIMETABLE_DATA',
+        'SAVED_NOTICES',
+        'LAST_SYNC_DATE',
       ]);
-      const basic = basicRaw ? JSON.parse(basicRaw) : null;
-      const creds = credsRaw ? JSON.parse(credsRaw) : null;
-      const att = attRaw ? JSON.parse(attRaw) : null;
-      const mentor = mentorRaw ? JSON.parse(mentorRaw) : null;
+      const store = Object.fromEntries(pairs);
+      const parse = (key) => (store[key] ? JSON.parse(store[key]) : null);
+
+      const att = parse('ATTENDANCE_DATA');
+      if (isInitialBoot && att && !att.theory) {
+        await AsyncStorage.multiRemove([
+          'USER_CREDENTIALS', 'BASIC_DETAILS', 'ATTENDANCE_DATA',
+          'FACULTY_DATA', 'MENTOR_DATA', 'DATA_TIMESTAMP', 'LAST_SYNC_DATE',
+        ]);
+        Alert.alert(
+          'App Updated 🚀',
+          "We've upgraded how attendance is tracked. Please log in again to sync your new data.",
+          [{ text: 'OK', onPress: () => navigation.reset({ index: 0, routes: [{ name: 'Login' }] }) }]
+        );
+        return;
+      }
+
+      const basic = parse('BASIC_DETAILS');
+      const creds = parse('USER_CREDENTIALS');
+      const mentor = parse('MENTOR_DATA');
+      const timetable = parse('TIMETABLE_DATA');
+      const savedNotices = parse('SAVED_NOTICES');
+
       if (creds) setSavedCredentials(creds);
       if (att) setSubjectAttendanceMap(calculateSubjectStats(att));
       if (basic || creds) {
@@ -190,8 +242,9 @@ export default function HomeTab({ route, navigation }) {
           mentor_name: mentor?.mentor?.split(')')?.[1]?.trim() || 'N/A',
         });
       }
-      if (timestampRaw) {
-        const lastDate = new Date(Number(timestampRaw));
+
+      if (store.DATA_TIMESTAMP) {
+        const lastDate = new Date(Number(store.DATA_TIMESTAMP));
         const nowDate = new Date();
         const isSyncedToday =
           lastDate.getDate() === nowDate.getDate() &&
@@ -200,180 +253,89 @@ export default function HomeTab({ route, navigation }) {
         if (isSyncedToday) {
           const tomorrow = new Date(nowDate);
           tomorrow.setDate(nowDate.getDate() + 1);
-          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-          setNextSync(`${months[tomorrow.getMonth()]} ${tomorrow.getDate()}`);
+          setNextSync(`${MONTHS[tomorrow.getMonth()]} ${tomorrow.getDate()}`);
         } else {
           setNextSync('Pending Today');
         }
       }
-      if (timetableRaw) setTodaysRemainingClasses(getTodaysRemainingClasses(JSON.parse(timetableRaw)));
+
+      if (timetable) setTodaysRemainingClasses(getTodaysRemainingClasses(timetable));
+      setNotices(Array.isArray(savedNotices) ? savedNotices.slice(0, 3) : []);
+
+      if (isInitialBoot && (requiresSync || store.LAST_SYNC_DATE !== getTodayDayMonth())) {
+        setIsSyncing(true);
+      }
     } catch (error) {
       console.error('Error loading Dashboard data:', error);
     }
-  }, []);
+  }, [navigation, requiresSync]);
 
   const checkDevMessageAndLicense = useCallback(async (signal) => {
     try {
-      const res = await fetch(DEV_MESSAGE_URL + '?t=' + Date.now(), { signal });
+      const res = await fetch(`${DEV_MESSAGE_URL}?t=${Date.now()}`, { signal });
       const json = await res.json();
       setDevMessage(json);
-      if (json?.licenseEnd) {
-        const expirationTime = new Date(json.licenseEnd).getTime();
-        if (!isNaN(expirationTime)) {
-          setIsLicenseExpired(Date.now() > expirationTime);
-        }
-      } else {
-        setIsLicenseExpired(false);
-      }
+      const exp = json?.licenseEnd ? new Date(json.licenseEnd).getTime() : NaN;
+      setIsLicenseExpired(!isNaN(exp) && Date.now() > exp);
     } catch (err) {
       if (err.name !== 'AbortError') console.log('Dev Message Fetch Error:', err);
     }
   }, []);
 
-  const validateDataStructure = useCallback(async () => {
-    try {
-      const attRaw = await AsyncStorage.getItem('ATTENDANCE_DATA');
-      if (attRaw) {
-        const data = JSON.parse(attRaw);
-        if (data && !data.theory) {
-          await AsyncStorage.multiRemove(['USER_CREDENTIALS', 'BASIC_DETAILS', 'ATTENDANCE_DATA', 'FACULTY_DATA', 'MENTOR_DATA', 'DATA_TIMESTAMP']);
-          Alert.alert('App Updated 🚀', "We've upgraded how attendance is tracked. Please log in again to sync your new data.", [
-            { text: 'OK', onPress: () => navigation.reset({ index: 0, routes: [{ name: 'Login' }] }) },
-          ]);
-        }
-      }
-    } catch (e) {
-      console.error('Migration check failed', e);
-    }
-  }, [navigation]);
-
-  const loadNotices = useCallback(async () => {
-    try {
-      const cached = await AsyncStorage.getItem('SAVED_NOTICES');
-      setNotices(cached ? JSON.parse(cached).slice(0, 3) : []);
-    } catch {
-      setNotices([]);
-    }
-  }, []);
-
-  useEffect(() => {
-    const initialize = async () => {
-      await validateDataStructure();
-      await loadData();
-      await loadNotices();
-    };
-    initialize();
-  }, [validateDataStructure, loadData, loadNotices]);
-
   useEffect(() => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-    const loadFooterLinks = async () => {
-      try {
-        const res = await fetch(FOOTER_JSON_URL + '?t=' + Date.now(), { signal: controller.signal });
-        if (!res.ok) throw new Error('Network fetch failed');
-        const json = await res.json();
-        setFooterLinks(json);
-        await AsyncStorage.setItem('FOOTER_LINK', JSON.stringify(json));
-      } catch (err) {
-        if (err.name === 'AbortError') return;
-        try {
-          const cachedLinks = await AsyncStorage.getItem('FOOTER_LINK');
-          if (cachedLinks) setFooterLinks(JSON.parse(cachedLinks));
-        } catch (cacheErr) {
-          console.log('Failed to load link cache:', cacheErr);
-        }
-      } finally {
-        clearTimeout(timer);
-      }
-    };
-    loadFooterLinks();
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-    const loadCreditsData = async () => {
-      try {
-        const res = await fetch(CREDITS_JSON_URL + '?t=' + Date.now(), { signal: controller.signal });
-        if (!res.ok) throw new Error('Network fetch failed');
-        const json = await res.json();
-        setCreditsData(json);
-        await AsyncStorage.setItem('CREDITS_DATA', JSON.stringify(json));
-      } catch (err) {
-        if (err.name === 'AbortError') return;
-        try {
-          const cachedCredits = await AsyncStorage.getItem('CREDITS_DATA');
-          if (cachedCredits) setCreditsData(JSON.parse(cachedCredits));
-        } catch (cacheErr) {
-          console.log('Failed to load credits cache:', cacheErr);
-        }
-      } finally {
-        clearTimeout(timer);
-      }
-    };
-    loadCreditsData();
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
+    loadDashboardState({ isInitialBoot: true });
     checkDevMessageAndLicense(controller.signal);
+
+    Promise.all([
+      fetchJsonWithCache(FOOTER_JSON_URL, 'FOOTER_LINK', controller.signal),
+      fetchJsonWithCache(CREDITS_JSON_URL, 'CREDITS_DATA', controller.signal),
+    ]).then(([footer, credits]) => {
+      if (footer) setFooterLinks(footer);
+      if (credits) setCreditsData(credits);
+    });
+
     return () => controller.abort();
-  }, [checkDevMessageAndLicense]);
+  }, [loadDashboardState, checkDevMessageAndLicense]);
 
   useEffect(() => {
     if (requiresSync) setIsSyncing(true);
   }, [requiresSync]);
 
-  useEffect(() => {
-    const checkSync = async () => {
-      const lastSyncDate = await AsyncStorage.getItem('LAST_SYNC_DATE');
-      if (lastSyncDate !== getTodayDayMonth()) {
-        setIsSyncing(true);
-      }
-    };
-    checkSync();
-  }, []);
-
   const handleSyncProgress = useCallback(
     async (msg) => {
       console.log('Background Sync Progress:', msg);
-      await loadData();
-      await loadNotices();
+      await loadDashboardState();
     },
-    [loadData, loadNotices]
+    [loadDashboardState]
   );
 
-  const handleSyncCompletion = async (status) => {
+  const handleSyncCompletion = useCallback(async (status) => {
     if (status === 'DONE') {
-      await AsyncStorage.setItem('DATA_TIMESTAMP', Date.now().toString());
-      await AsyncStorage.setItem('LAST_SYNC_DATE', getTodayDayMonth());
-      await loadData();
-      await loadNotices();
+      await AsyncStorage.multiSet([
+        ['DATA_TIMESTAMP', Date.now().toString()],
+        ['LAST_SYNC_DATE', getTodayDayMonth()],
+      ]);
+      await loadDashboardState();
       setIsSyncing(false);
       navigation.setParams({ requiresSync: false });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
-  };
+  }, [loadDashboardState, navigation]);
 
-  const handleSyncError = (errorMsg) => {
+  const handleSyncError = useCallback((errorMsg) => {
     setIsSyncing(false);
     console.warn('Background sync failed:', errorMsg);
-  };
+  }, []);
 
-  const handleLogout = () => setShowLogoutModal(true);
+  const handleLogout = useCallback(() => setShowLogoutModal(true), []);
 
-  const executeLogout = async () => {
+  const executeLogout = useCallback(async () => {
     try {
-      const keysToRemove = ['SAVED_NOTICES', 'USER_CREDENTIALS', 'BASIC_DETAILS', 'ATTENDANCE_DATA', 'FACULTY_DATA', 'MENTOR_DATA', 'LOGIN_TIMESTAMP', 'DATA_TIMESTAMP'];
+      const keysToRemove = [
+        'SAVED_NOTICES', 'USER_CREDENTIALS', 'BASIC_DETAILS', 'ATTENDANCE_DATA',
+        'FACULTY_DATA', 'MENTOR_DATA', 'LOGIN_TIMESTAMP', 'DATA_TIMESTAMP', 'LAST_SYNC_DATE',
+      ];
       if (deleteTimetable) keysToRemove.push('TIMETABLE_DATA');
       await AsyncStorage.multiRemove(keysToRemove);
       setShowLogoutModal(false);
@@ -381,15 +343,18 @@ export default function HomeTab({ route, navigation }) {
     } catch (error) {
       console.error('Logout failed:', error);
     }
-  };
+  }, [deleteTimetable, navigation]);
 
-  const handleCarouselScroll = (event) => {
+  const handleCarouselScroll = useCallback((event) => {
     const newIndex = Math.round(event.nativeEvent.contentOffset.x / (CARD_WIDTH + CARD_GAP));
-    if (newIndex !== activeCardIndex) {
-      setActiveCardIndex(newIndex);
-      Haptics.selectionAsync();
-    }
-  };
+    setActiveCardIndex((prev) => {
+      if (prev !== newIndex) {
+        Haptics.selectionAsync();
+        return newIndex;
+      }
+      return prev;
+    });
+  }, []);
 
   const onRefresh = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -397,14 +362,13 @@ export default function HomeTab({ route, navigation }) {
     try {
       await checkDevMessageAndLicense();
       setIsSyncing(true);
-      await loadData();
-      await validateDataStructure();
+      await loadDashboardState();
     } catch (error) {
       console.error('Failed to refresh dashboard:', error);
     } finally {
       setRefreshing(false);
     }
-  }, [loadData, validateDataStructure, checkDevMessageAndLicense]);
+  }, [loadDashboardState, checkDevMessageAndLicense]);
 
   const isAttendanceLow = Number(userData.percent_attendance) < 67;
 
@@ -427,9 +391,9 @@ export default function HomeTab({ route, navigation }) {
                 accessibilityLabel={`Appearance mode: ${themeMode || 'System'}. Tap to switch between System, Light, and Dark.`}
               >
                 <Ionicons
-                name={themeMode === 'Dark' ? 'moon' : themeMode === 'Light' ? 'sunny' : null}
-                size={15}
-                color={theme.primary}
+                  name={themeMode === 'Dark' ? 'moon' : themeMode === 'Light' ? 'sunny' : null}
+                  size={15}
+                  color={theme.primary}
                 />
                 <Text style={{ color: theme.text, fontWeight: '700', fontSize: 13 }}>{themeMode || 'System'}</Text>
                 <Ionicons name="swap-vertical-outline" size={15} color={theme.primary} />
@@ -500,64 +464,51 @@ export default function HomeTab({ route, navigation }) {
       </Modal>
 
       {/* LOGOUT MODAL */}
-      <Modal animationType="fade" transparent={true} visible={showLogoutModal} onRequestClose={() => setShowLogoutModal(false)} statusBarTranslucent={true} accessibilityViewIsModal={true}>
-        <TouchableOpacity style={styles.modalBackdropCenter} activeOpacity={1} onPressOut={() => setShowLogoutModal(false)}>
-          <View style={[styles.modalOverlay, { backgroundColor: theme.modalOverlay }]} onStartShouldSetResponder={() => true}>
-            <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
-              <View style={[styles.modalIconContainer, { backgroundColor: theme.error + '20' }]} importantForAccessibility="no-hide-descendants">
-                <Ionicons name="alert" size={36} color={theme.error} />
-              </View>
-              <Text style={[styles.modalTitle, { color: theme.text }]} accessibilityRole="header">
-                Are you sure?
-              </Text>
-              <View style={styles.modalActions}>
-                <TouchableOpacity
-                  style={{ flexDirection: 'row', gap: 7, alignItems: 'center' }}
-                  onPress={() => setDeleteTimetable(!deleteTimetable)}
-                  activeOpacity={1}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: deleteTimetable }}
-                >
-                  <CheckBox value={deleteTimetable} onValueChange={setDeleteTimetable} color={deleteTimetable ? theme.primary : undefined} importantForAccessibility="no" />
-                  <Text style={[styles.modalText, { color: theme.secondary, marginBottom: 0 }]} importantForAccessibility="no">
-                    Delete my Timetable
-                  </Text>
+      <Modal
+        animationType="fade"
+        transparent={true}
+        visible={showLogoutModal}
+        onRequestClose={() => setShowLogoutModal(false)}
+        statusBarTranslucent={true}
+        accessibilityViewIsModal={true}
+      >
+        <TouchableOpacity
+          style={[styles.modalBackdropCenter, { backgroundColor: theme.modalOverlay || 'rgba(0, 0, 0, 0.6)' }]}
+          activeOpacity={1}
+          onPressOut={() => setShowLogoutModal(false)}
+        >
+          <View style={[styles.modalContent, { backgroundColor: theme.card }]} onStartShouldSetResponder={() => true}>
+            <View style={[styles.modalIconContainer, { backgroundColor: theme.error + '20' }]} importantForAccessibility="no-hide-descendants">
+              <Ionicons name="alert" size={36} color={theme.error} />
+            </View>
+            <Text style={[styles.modalTitle, { color: theme.text }]} accessibilityRole="header">
+              Are you sure?
+            </Text>
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={{ flexDirection: 'row', gap: 7, alignItems: 'center' }}
+                onPress={() => setDeleteTimetable(!deleteTimetable)}
+                activeOpacity={1}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: deleteTimetable }}
+              >
+                <CheckBox value={deleteTimetable} onValueChange={setDeleteTimetable} color={deleteTimetable ? theme.primary : undefined} importantForAccessibility="no" />
+                <Text style={[styles.modalText, { color: theme.secondary, marginBottom: 0 }]} importantForAccessibility="no">
+                  Delete my Timetable
+                </Text>
+              </TouchableOpacity>
+              <View style={[styles.modalActions, { marginTop: 25 }]}>
+                <TouchableOpacity style={[styles.modalButtonPrimary, { backgroundColor: theme.error }]} onPress={executeLogout} accessibilityRole="button">
+                  <Ionicons name="log-out-outline" size={18} color="#FFF" style={{ marginRight: 6 }} importantForAccessibility="no" />
+                  <Text style={[styles.modalButtonPrimaryText, { color: '#FFF' }]}>Logout</Text>
                 </TouchableOpacity>
-                <View style={[styles.modalActions, { marginTop: 25 }]}>
-                  <TouchableOpacity style={[styles.modalButtonPrimary, { backgroundColor: theme.error }]} onPress={executeLogout} accessibilityRole="button">
-                    <Ionicons name="log-out-outline" size={18} color="#FFF" style={{ marginRight: 6 }} importantForAccessibility="no" />
-                    <Text style={[styles.modalButtonPrimaryText, { color: '#FFF' }]}>Logout</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={[styles.modalButtonSecondary, { borderColor: theme.primary }]} onPress={() => setShowLogoutModal(false)} accessibilityRole="button">
-                    <Text style={[styles.modalButtonSecondaryText, { color: theme.text }]}>Cancel</Text>
-                  </TouchableOpacity>
-                </View>
+                <TouchableOpacity style={[styles.modalButtonSecondary, { borderColor: theme.primary }]} onPress={() => setShowLogoutModal(false)} accessibilityRole="button">
+                  <Text style={[styles.modalButtonSecondaryText, { color: theme.text }]}>Cancel</Text>
+                </TouchableOpacity>
               </View>
             </View>
           </View>
         </TouchableOpacity>
-      </Modal>
-
-      {/* LICENSE EXPIRED BLOCKING MODAL */}
-      <Modal animationType="fade" transparent={true} visible={isLicenseExpired} onRequestClose={() => {}} statusBarTranslucent={true} accessibilityViewIsModal={true}>
-        <View style={styles.blockingModalBackdrop}>
-          <View style={[styles.blockingModalContent, { backgroundColor: theme.card }]}>
-            <View style={[styles.modalIconContainer, { backgroundColor: theme.error + '20' }]}>
-              <Ionicons name="lock-closed" size={36} color={theme.error} />
-            </View>
-            <Text style={[styles.modalTitle, { color: theme.text }]}>License Expired</Text>
-            <Text style={[styles.modalText, { color: theme.secondary, marginBottom: 10 }]}>
-              Your access to this application has expired. Please contact the administrator and renew the license to continue using ArsdSaathi.
-            </Text>
-            <TouchableOpacity style={[styles.modalButtonPrimary, { backgroundColor: theme.primary, marginTop: 20 }]} onPress={handleFeedback}>
-              <Ionicons name="mail-outline" size={18} color={theme.background} style={{ marginRight: 6 }} />
-              <Text style={[styles.modalButtonPrimaryText, { color: theme.background }]}>Contact Support</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.modalButtonSecondary, { borderColor: theme.primary, marginTop: 10 }]} onPress={() => checkDevMessageAndLicense()}>
-              <Text style={[styles.modalButtonSecondaryText, { color: theme.text }]}>Check Again</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
       </Modal>
 
       {isSyncing && savedCredentials && !isLicenseExpired && (
@@ -673,7 +624,7 @@ export default function HomeTab({ route, navigation }) {
           </View>
           {isAttendanceLow && (
             <Text style={[styles.warningText, { color: theme.error }]} importantForAccessibility="no">
-- Below 67%.
+              - Below 67%.
             </Text>
           )}
         </TouchableOpacity>
@@ -895,7 +846,7 @@ export default function HomeTab({ route, navigation }) {
       </ScrollView>
 
       <OfflineBanner />
-      <MenuDrawer actions={actions} theme={theme} navigation={navigation} />
+      <MenuDrawer actions={FAB_ACTIONS} theme={theme} navigation={navigation} />
     </SafeAreaView>
   );
 }
@@ -903,7 +854,6 @@ export default function HomeTab({ route, navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   scrollContent: { padding: 20, paddingBottom: 40 },
-  modalOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'center', alignItems: 'center', padding: 5 },
   modalContent: { width: '90%', borderRadius: 24, padding: 24, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.1, shadowRadius: 20, elevation: 15 },
   modalIconContainer: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
   modalTitle: { fontSize: 22, fontWeight: '800', marginBottom: 10, textAlign: 'center' },
@@ -914,7 +864,7 @@ const styles = StyleSheet.create({
   modalButtonSecondary: { width: '100%', paddingVertical: 14, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   modalButtonSecondaryText: { fontSize: 15, fontWeight: '600' },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center' },
-  modalBackdropCenter: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  modalBackdropCenter: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 10 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 25 },
   topIconContainer: { flexDirection: 'row', gap: 20 },
   appName: { fontSize: 22, fontWeight: '900', letterSpacing: -0.5 },
@@ -1028,6 +978,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     letterSpacing: -0.2,
   },
-  blockingModalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center', padding: 20 },
-  blockingModalContent: { width: '90%', borderRadius: 24, padding: 24, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.3, shadowRadius: 20, elevation: 20 },
 });
