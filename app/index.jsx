@@ -392,6 +392,32 @@ export default function Login({ navigation }) {
               )}
             </View>
 
+            <View style={styles.publicResourcesRow}>
+              <TouchableOpacity
+                style={[styles.publicResourceBtn, { backgroundColor: theme.card, borderColor: theme.borderColor || theme.separator }]}
+                onPress={() => navigation.navigate("Notice")}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="Notices"
+                accessibilityHint="View college notices without logging in"
+              >
+                <Ionicons name="megaphone-outline" size={20} color={theme.primary} importantForAccessibility="no" />
+                <Text style={[styles.publicResourceText, { color: theme.text }]} importantForAccessibility="no">Notices</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.publicResourceBtn, { backgroundColor: theme.card, borderColor: theme.borderColor || theme.separator }]}
+                onPress={() => navigation.navigate("Faq")}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="Chatbot"
+                accessibilityHint="Open ArsdSaathi FAQ chatbot without logging in"
+              >
+                <Ionicons name="chatbubble-ellipses-outline" size={20} color={theme.primary} importantForAccessibility="no" />
+                <Text style={[styles.publicResourceText, { color: theme.text }]} importantForAccessibility="no">Chatbot</Text>
+              </TouchableOpacity>
+            </View>
+
             <View style={styles.helpSection} accessible={true} accessibilityLabel="Login Issues? First, try your first name in capitals as the password. Second, visit the admin office for portal modifications.">
               <Text style={[styles.helpTitle, { color: theme.text }]} importantForAccessibility="no">
                 Login Issues?
@@ -503,6 +529,9 @@ const styles = StyleSheet.create({
   actionWrap: { minHeight: 60, justifyContent: 'center' },
   submitBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 56, borderRadius: 16, elevation: 6, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
   submitText: { fontSize: 16, fontWeight: '700', marginRight: 8 },
+  publicResourcesRow: { flexDirection: 'row', gap: 12, marginBottom: 25 },
+  publicResourceBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: 1.5, paddingVertical: 15, paddingHorizontal: 14, elevation: 4, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  publicResourceText: { fontSize: 15, fontWeight: '700' },
   helpSection: { paddingHorizontal: 10 },
   helpTitle: { fontSize: 16, fontWeight: '700' },
   helpText: { fontSize: 13, lineHeight: 22 },

@@ -95,6 +95,7 @@ function StackContent() {
         headerShown: false,
         animation: 'slide_from_right',
         detachPreviousScreen: false,
+        cardStyle: { flex: 1 },
       }}
     >
       <Stack.Screen name="Login" component={Login} />
