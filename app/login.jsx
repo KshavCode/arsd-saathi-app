@@ -1,5 +1,7 @@
 import OfflineBanner from '@/components/NoInternet';
-import { CREDITS_JSON_URL, DEV_MESSAGE_URL, FOOTER_JSON_URL, GENERATE_PASSWORD_URL, HELP_EMAIL } from '@/constants/links';
+import PrivacyModal from '@/components/PrivacyModal';
+import TermsModal from '@/components/TermsModal';
+import { CREDITS_JSON_URL, DEV_MESSAGE_URL, FOOTER_JSON_URL, GENERATE_PASSWORD_URL, HELP_EMAIL, PRIVACY_URL, TERMS_URL } from '@/constants/links';
 import { useTheme } from '@/hooks/useTheme';
 import ArsdScraper from '@/services/ArsdScraper';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -68,7 +70,12 @@ const CreditsItem = ({ item, theme }) => {
 
 export default function Login({ navigation }) {
   const { theme, isDark } = useTheme();
-  const openLegal = (section) => navigation.navigate('Legal', { section });
+  const [showTermsModal, setShowTermsModal] = useState(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const openLegal = (section) => {
+    if (section === 'terms') setShowTermsModal(true);
+    else setShowPrivacyModal(true);
+  };
   const [roll, setRoll] = useState('');
   const [fullName, setFullName] = useState('');
   const [passw, setPassw] = useState('');
@@ -507,6 +514,16 @@ export default function Login({ navigation }) {
         </ScrollView>
       </KeyboardAvoidingView>
       <OfflineBanner />
+      <TermsModal
+        visible={showTermsModal}
+        onClose={() => setShowTermsModal(false)}
+        url={footerLinks.TERMS_URL || TERMS_URL}
+      />
+      <PrivacyModal
+        visible={showPrivacyModal}
+        onClose={() => setShowPrivacyModal(false)}
+        url={footerLinks.PRIVACY_URL || PRIVACY_URL}
+      />
     </View>
   );
 }

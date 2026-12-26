@@ -14,7 +14,6 @@ import Details from './details';
 import Faq from './faq';
 import HelpDesk from './helpdesk';
 import Home from './home';
-import Legal from './legal';
 import Login from './login';
 import Notice from './notice';
 import Scholarship from './scholarship';
@@ -38,7 +37,6 @@ const linking = {
       Faq: 'faq',
       Scholarship: 'scholarship',
       Whatsnew: 'whatsnew',
-      Legal: 'legal',
     },
   },
 };
@@ -130,7 +128,6 @@ function StackContent() {
         <Stack.Screen name="Faq" component={Faq} initialParams={homeParams} />
         <Stack.Screen name="Scholarship" component={Scholarship} initialParams={homeParams} />
         <Stack.Screen name="Whatsnew" component={Whatsnew} initialParams={homeParams} />
-        <Stack.Screen name="Legal" component={Legal} />
       </Stack.Navigator>
     </NavigationContainer>
   );
