@@ -68,6 +68,7 @@ const CreditsItem = ({ item, theme }) => {
 
 export default function Login({ navigation }) {
   const { theme, isDark } = useTheme();
+  const openLegal = (section) => navigation.navigate('Legal', { section });
   const [roll, setRoll] = useState('');
   const [fullName, setFullName] = useState('');
   const [passw, setPassw] = useState('');
@@ -337,11 +338,11 @@ export default function Login({ navigation }) {
                 />
                 <Text style={[styles.consentText, { color: theme.secondary }]} importantForAccessibility="no">
                   I agree to the{' '}
-                  <Text style={[styles.linkText, { color: theme.primary }]} onPress={() => footerLinks.TERMS_URL && Linking.openURL(footerLinks.TERMS_URL)}>
+                  <Text style={[styles.linkText, { color: theme.primary }]} onPress={() => openLegal('terms')}>
                     Terms
                   </Text>{' '}
                   &{' '}
-                  <Text style={[styles.linkText, { color: theme.primary }]} onPress={() => footerLinks.PRIVACY_URL && Linking.openURL(footerLinks.PRIVACY_URL)}>
+                  <Text style={[styles.linkText, { color: theme.primary }]} onPress={() => openLegal('privacy')}>
                     Privacy
                   </Text>
                 </Text>
@@ -454,13 +455,13 @@ export default function Login({ navigation }) {
               </View>
               <View style={[styles.footerDivider, { backgroundColor: theme.separator }]} />
               <View style={styles.footerLegal}>
-                <TouchableOpacity onPress={() => Linking.openURL(footerLinks.TERMS_URL)} accessibilityRole="link">
+                <TouchableOpacity onPress={() => openLegal('terms')} accessibilityRole="link">
                   <Text style={[styles.footerLegalText, { color: theme.footer }]}>Terms & Conditions</Text>
                 </TouchableOpacity>
                 <Text style={{ color: theme.separator }} importantForAccessibility="no">
                   •
                 </Text>
-                <TouchableOpacity onPress={() => Linking.openURL(footerLinks.PRIVACY_URL)} accessibilityRole="link">
+                <TouchableOpacity onPress={() => openLegal('privacy')} accessibilityRole="link">
                   <Text style={[styles.footerLegalText, { color: theme.footer }]}>Privacy Policy</Text>
                 </TouchableOpacity>
               </View>
