@@ -625,7 +625,7 @@ export default function HomeTab({ route, navigation }) {
       >
         {/* Header Section */}
         <View style={styles.header}>
-          <View style={{ flex: 1 }} accessible={true} accessibilityLabel={`ARSD App. Next data sync is scheduled on ${nextSync}.`}>
+          <View accessible={true} accessibilityLabel={`ARSD App. Next data sync is scheduled on ${nextSync}.`}>
             <TouchableOpacity
               style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
               importantForAccessibility="no-hide-descendants"

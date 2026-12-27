@@ -37,6 +37,7 @@ export const ThemeProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
+    if (typeof Appearance?.setColorScheme !== 'function') return;
     if (themeMode === 'Light') Appearance.setColorScheme('light');
     else if (themeMode === 'Dark') Appearance.setColorScheme('dark');
     else Appearance.setColorScheme('unspecified');
