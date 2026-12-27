@@ -1,6 +1,8 @@
 import OfflineBanner from '@/components/NoInternet';
 import MenuDrawer from '@/components/MenuDrawer';
-import { CREDITS_JSON_URL, DEV_MESSAGE_URL, FOOTER_JSON_URL, HELP_EMAIL } from '@/constants/links';
+import PrivacyModal from '@/components/PrivacyModal';
+import TermsModal from '@/components/TermsModal';
+import { CREDITS_JSON_URL, DEV_MESSAGE_URL, FOOTER_JSON_URL, HELP_EMAIL, PRIVACY_URL, TERMS_URL } from '@/constants/links';
 import { Colors } from '@/constants/themeStyle';
 import { useTheme } from '@/hooks/useTheme';
 import ArsdScraper from '@/services/ArsdScraper';
@@ -172,6 +174,12 @@ const CreditsItem = ({ item, theme }) => {
 export default function HomeTab({ route, navigation }) {
   const { theme, themeName, setThemeName, themeMode, cycleThemeMode, isDark } = useTheme();
   const requiresSync = Boolean(route.params?.requiresSync);
+  const [showTermsModal, setShowTermsModal] = useState(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const openLegal = (section) => {
+    if (section === 'terms') setShowTermsModal(true);
+    else setShowPrivacyModal(true);
+  };
 
   const [userData, setUserData] = useState({
     name: 'Loading...',
@@ -796,13 +804,13 @@ export default function HomeTab({ route, navigation }) {
           </View>
           <View style={[styles.footerDivider, { backgroundColor: theme.separator }]} />
           <View style={styles.footerLegal}>
-            <TouchableOpacity onPress={() => openSafeUrl(footerLinks.TERMS_URL)} accessibilityRole="link">
+            <TouchableOpacity onPress={() => openLegal('terms')} accessibilityRole="link">
               <Text style={[styles.footerLegalText, { color: theme.footer }]}>Terms & Conditions</Text>
             </TouchableOpacity>
             <Text style={{ color: theme.separator }} importantForAccessibility="no">
               •
             </Text>
-            <TouchableOpacity onPress={() => openSafeUrl(footerLinks.PRIVACY_URL)} accessibilityRole="link">
+            <TouchableOpacity onPress={() => openLegal('privacy')} accessibilityRole="link">
               <Text style={[styles.footerLegalText, { color: theme.footer }]}>Privacy Policy</Text>
             </TouchableOpacity>
           </View>
@@ -847,6 +855,16 @@ export default function HomeTab({ route, navigation }) {
 
       <OfflineBanner />
       <MenuDrawer actions={FAB_ACTIONS} theme={theme} navigation={navigation} />
+      <TermsModal
+        visible={showTermsModal}
+        onClose={() => setShowTermsModal(false)}
+        url={footerLinks.TERMS_URL || TERMS_URL}
+      />
+      <PrivacyModal
+        visible={showPrivacyModal}
+        onClose={() => setShowPrivacyModal(false)}
+        url={footerLinks.PRIVACY_URL || PRIVACY_URL}
+      />
     </SafeAreaView>
   );
 }

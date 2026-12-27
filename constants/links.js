@@ -8,6 +8,8 @@ export const FAQ_URL = "https://raw.githubusercontent.com/Kshav005/arsd-saathi-j
 export const DEV_MESSAGE_URL = "https://raw.githubusercontent.com/Kshav005/arsd-saathi-json-data/main/message.json";
 export const WEBSITE_JSON_URL = "https://raw.githubusercontent.com/Kshav005/arsd-saathi-json-data/main/website.json"
 export const FOOTER_JSON_URL = "https://raw.githubusercontent.com/Kshav005/arsd-saathi-json-data/main/footer.json"
+export const TERMS_URL = "https://github.com/KshavCode/arsd-saathi-app/blob/master/TERMS.md"
+export const PRIVACY_URL = "https://github.com/KshavCode/arsd-saathi-app/blob/master/PRIVACY.md"
 export const HELP_EMAIL = "arsdsaathiofficial@arsd.du.ac.in"
 
 export const CREDITS_JSON_URL = "https://raw.githubusercontent.com/Kshav005/arsd-saathi-json-data/main/credits.json"
