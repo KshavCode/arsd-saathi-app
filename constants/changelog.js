@@ -11,11 +11,11 @@ export const UPDATES_DATA = {
         },
         {
             title: "Themes Rework",
-            desc: "Every theme is now getting its own light and dark version."
+            desc: "The app now supports dymanic theme respect to your system. Every theme is now getting its own light and dark version."
         },
         {
-            title: "System Theme",
-            desc: "The App will follow your system theme by default. Can be manually configured."
+            title: "Search Bar in ArsdSaathi",
+            desc: "You can now access the whole question bank of FAQs using keywords."
         },
         {
             title: "Attendance Table Rework",
@@ -34,10 +34,6 @@ export const UPDATES_DATA = {
         {
             title: "Memory & Battery Optimization",
             desc: "Cleaned up memory leaks, dangling timers, and duplicate fetches for improved battery life and stability."
-        },
-        {
-            title: "Name & Logo Rework",
-            desc: "Navigates to the college website on pressing it."
-        },
+        }
     ]
 };

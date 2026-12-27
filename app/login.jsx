@@ -1,5 +1,7 @@
 import OfflineBanner from '@/components/NoInternet';
-import { CREDITS_JSON_URL, DEV_MESSAGE_URL, FOOTER_JSON_URL, GENERATE_PASSWORD_URL, HELP_EMAIL } from '@/constants/links';
+import PrivacyModal from '@/components/PrivacyModal';
+import TermsModal from '@/components/TermsModal';
+import { CREDITS_JSON_URL, DEV_MESSAGE_URL, FOOTER_JSON_URL, GENERATE_PASSWORD_URL, HELP_EMAIL, PRIVACY_URL, TERMS_URL } from '@/constants/links';
 import { useTheme } from '@/hooks/useTheme';
 import ArsdScraper from '@/services/ArsdScraper';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -68,6 +70,12 @@ const CreditsItem = ({ item, theme }) => {
 
 export default function Login({ navigation }) {
   const { theme, isDark } = useTheme();
+  const [showTermsModal, setShowTermsModal] = useState(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const openLegal = (section) => {
+    if (section === 'terms') setShowTermsModal(true);
+    else setShowPrivacyModal(true);
+  };
   const [roll, setRoll] = useState('');
   const [fullName, setFullName] = useState('');
   const [passw, setPassw] = useState('');
@@ -337,11 +345,11 @@ export default function Login({ navigation }) {
                 />
                 <Text style={[styles.consentText, { color: theme.secondary }]} importantForAccessibility="no">
                   I agree to the{' '}
-                  <Text style={[styles.linkText, { color: theme.primary }]} onPress={() => footerLinks.TERMS_URL && Linking.openURL(footerLinks.TERMS_URL)}>
+                  <Text style={[styles.linkText, { color: theme.primary }]} onPress={() => openLegal('terms')}>
                     Terms
                   </Text>{' '}
                   &{' '}
-                  <Text style={[styles.linkText, { color: theme.primary }]} onPress={() => footerLinks.PRIVACY_URL && Linking.openURL(footerLinks.PRIVACY_URL)}>
+                  <Text style={[styles.linkText, { color: theme.primary }]} onPress={() => openLegal('privacy')}>
                     Privacy
                   </Text>
                 </Text>
@@ -392,6 +400,32 @@ export default function Login({ navigation }) {
               )}
             </View>
 
+            <View style={styles.publicResourcesRow}>
+              <TouchableOpacity
+                style={[styles.publicResourceBtn, { backgroundColor: theme.card, borderColor: theme.borderColor || theme.separator }]}
+                onPress={() => navigation.navigate("Notice")}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="Notices"
+                accessibilityHint="View college notices without logging in"
+              >
+                <Ionicons name="megaphone-outline" size={20} color={theme.primary} importantForAccessibility="no" />
+                <Text style={[styles.publicResourceText, { color: theme.text }]} importantForAccessibility="no">Notices</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.publicResourceBtn, { backgroundColor: theme.card, borderColor: theme.borderColor || theme.separator }]}
+                onPress={() => navigation.navigate("Faq")}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="Chatbot"
+                accessibilityHint="Open ArsdSaathi FAQ chatbot without logging in"
+              >
+                <Ionicons name="chatbubble-ellipses-outline" size={20} color={theme.primary} importantForAccessibility="no" />
+                <Text style={[styles.publicResourceText, { color: theme.text }]} importantForAccessibility="no">Chatbot</Text>
+              </TouchableOpacity>
+            </View>
+
             <View style={styles.helpSection} accessible={true} accessibilityLabel="Login Issues? First, try your first name in capitals as the password. Second, visit the admin office for portal modifications.">
               <Text style={[styles.helpTitle, { color: theme.text }]} importantForAccessibility="no">
                 Login Issues?
@@ -428,13 +462,13 @@ export default function Login({ navigation }) {
               </View>
               <View style={[styles.footerDivider, { backgroundColor: theme.separator }]} />
               <View style={styles.footerLegal}>
-                <TouchableOpacity onPress={() => Linking.openURL(footerLinks.TERMS_URL)} accessibilityRole="link">
+                <TouchableOpacity onPress={() => openLegal('terms')} accessibilityRole="link">
                   <Text style={[styles.footerLegalText, { color: theme.footer }]}>Terms & Conditions</Text>
                 </TouchableOpacity>
                 <Text style={{ color: theme.separator }} importantForAccessibility="no">
                   •
                 </Text>
-                <TouchableOpacity onPress={() => Linking.openURL(footerLinks.PRIVACY_URL)} accessibilityRole="link">
+                <TouchableOpacity onPress={() => openLegal('privacy')} accessibilityRole="link">
                   <Text style={[styles.footerLegalText, { color: theme.footer }]}>Privacy Policy</Text>
                 </TouchableOpacity>
               </View>
@@ -480,6 +514,16 @@ export default function Login({ navigation }) {
         </ScrollView>
       </KeyboardAvoidingView>
       <OfflineBanner />
+      <TermsModal
+        visible={showTermsModal}
+        onClose={() => setShowTermsModal(false)}
+        url={footerLinks.TERMS_URL || TERMS_URL}
+      />
+      <PrivacyModal
+        visible={showPrivacyModal}
+        onClose={() => setShowPrivacyModal(false)}
+        url={footerLinks.PRIVACY_URL || PRIVACY_URL}
+      />
     </View>
   );
 }
@@ -503,6 +547,9 @@ const styles = StyleSheet.create({
   actionWrap: { minHeight: 60, justifyContent: 'center' },
   submitBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 56, borderRadius: 16, elevation: 6, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
   submitText: { fontSize: 16, fontWeight: '700', marginRight: 8 },
+  publicResourcesRow: { flexDirection: 'row', gap: 12, marginBottom: 25 },
+  publicResourceBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 16, borderWidth: 1.5, paddingVertical: 15, paddingHorizontal: 14, elevation: 4, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  publicResourceText: { fontSize: 15, fontWeight: '700' },
   helpSection: { paddingHorizontal: 10 },
   helpTitle: { fontSize: 16, fontWeight: '700' },
   helpText: { fontSize: 13, lineHeight: 22 },
