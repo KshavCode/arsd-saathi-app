@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { getAttendanceMargin, getAttendanceStatus } from '@/utils/attendanceStats';
 import { useTheme } from '@/hooks/useTheme';
@@ -52,85 +52,67 @@ const buildMonthlyRows = (theory, practical) => {
 const formatCountPair = (stats) =>
   stats.held > 0 ? `${stats.attended} / ${stats.held}` : 'No records';
 
-function MonthlyBreakdown({ rows, theme }) {
-  const getRowAccessibilityLabel = (row, isHeader) => {
-    if (isHeader) return 'Monthly attendance table header';
-    const [month, theoryTotal, theoryAttended, practicalTotal, practicalAttended] = row;
-    let label = `${month}. `;
-    if (theoryTotal !== '-') label += `Theory: attended ${theoryAttended} out of ${theoryTotal}. `;
-    if (practicalTotal !== '-') label += `Practical: attended ${practicalAttended} out of ${practicalTotal}.`;
-    return label;
-  };
-
-  const grid = [
-    ['Month', 'Theory total', 'Theory attended', 'Practical total', 'Practical attended'],
-    ...rows.map((row) => [
-      row.month,
-      row.theoryHeld ?? '-',
-      row.theoryAttended ?? '-',
-      row.practicalHeld ?? '-',
-      row.practicalAttended ?? '-',
-    ]),
-  ];
+function MonthlyType({ label, attended, held, theme, isDark }) {
+  const hasRecords = held !== null && held > 0;
+  const percentage = hasRecords ? (attended / held) * 100 : null;
+  const status = getAttendanceStatus(percentage);
+  const color = getStatusColor(status.key, theme, isDark);
 
   return (
-    <View style={[styles.table, { borderColor: theme.separator }]}>
-      <View>
-        {grid.map((row, rowIndex) => (
-          <View
-            key={`monthly-month-row-${rowIndex}`}
-            style={[styles.tableRow, { backgroundColor: rowIndex === 0 ? theme.primary + '18' : theme.background }]}
-            accessible
-            accessibilityLabel={getRowAccessibilityLabel(row, rowIndex === 0)}
-          >
-            <View
-              style={[styles.tableCell, styles.monthTableCell, { borderColor: theme.separator }]}
-              importantForAccessibility="no-hide-descendants"
-            >
-              <Text
-                style={[
-                  styles.tableText,
-                  { color: rowIndex === 0 ? theme.text : theme.secondary },
-                  rowIndex === 0 && styles.tableHeaderText,
-                  styles.monthCell,
-                ]}
-                numberOfLines={1}
-              >
-                {row[0]}
-              </Text>
-            </View>
+    <View
+      style={styles.monthlyType}
+      accessible
+      accessibilityLabel={
+        hasRecords
+          ? `${label}: ${attended} attended out of ${held}, ${formatPercentage(percentage)}`
+          : `${label}: No records`
+      }
+    >
+      <Text style={[styles.monthlyTypeLabel, { color: theme.secondary }]}>{label}</Text>
+      {hasRecords ? (
+        <>
+          <Text style={[styles.monthlyCount, { color: theme.text }]}>
+            {attended} / {held}
+          </Text>
+          <Text style={[styles.monthlyPercentage, { color }]}>{formatPercentage(percentage)}</Text>
+        </>
+      ) : (
+        <>
+          <Text style={[styles.monthlyCount, { color: theme.secondary }]}>--</Text>
+          <Text style={[styles.monthlyPercentage, { color: theme.secondary }]}>No records</Text>
+        </>
+      )}
+    </View>
+  );
+}
+
+function MonthlyBreakdown({ rows, theme, isDark }) {
+  return (
+    <View style={styles.monthlyList}>
+      {rows.map((row) => (
+        <View
+          key={row.month}
+          style={[styles.monthlyCard, { backgroundColor: theme.background, borderColor: theme.separator }]}
+        >
+          <Text style={[styles.monthName, { color: theme.text }]}>{row.month}</Text>
+          <View style={styles.monthlyTypes}>
+            <MonthlyType
+              label="Theory"
+              attended={row.theoryAttended}
+              held={row.theoryHeld}
+              theme={theme}
+              isDark={isDark}
+            />
+            <MonthlyType
+              label="Practical"
+              attended={row.practicalAttended}
+              held={row.practicalHeld}
+              theme={theme}
+              isDark={isDark}
+            />
           </View>
-        ))}
-      </View>
-      <ScrollView style={styles.numericScroll} horizontal showsHorizontalScrollIndicator>
-        <View style={styles.numericTable}>
-          {grid.map((row, rowIndex) => (
-            <View
-              key={`monthly-numeric-row-${rowIndex}`}
-              style={[styles.tableRow, { backgroundColor: rowIndex === 0 ? theme.primary + '18' : theme.background }]}
-              importantForAccessibility="no-hide-descendants"
-            >
-              {row.slice(1).map((cell, cellIndex) => (
-                <View
-                  key={`monthly-cell-${rowIndex}-${cellIndex + 1}`}
-                  style={[styles.tableCell, { borderColor: theme.separator }]}
-                >
-                  <Text
-                    style={[
-                      styles.tableText,
-                      { color: rowIndex === 0 ? theme.text : theme.secondary },
-                      rowIndex === 0 && styles.tableHeaderText,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {cell}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          ))}
         </View>
-      </ScrollView>
+      ))}
     </View>
   );
 }
@@ -202,7 +184,7 @@ export default function SubjectAttendanceCard({ stats }) {
           {monthlyRows.length > 0 ? (
             <>
               <Text style={[styles.monthlyTitle, { color: theme.text }]}>Monthly breakdown</Text>
-              <MonthlyBreakdown rows={monthlyRows} theme={theme} />
+              <MonthlyBreakdown rows={monthlyRows} theme={theme} isDark={isDark} />
             </>
           ) : (
             <Text style={[styles.noMonthlyData, { color: theme.secondary }]}>
@@ -233,14 +215,13 @@ const styles = StyleSheet.create({
   breakdownValue: { fontSize: 14, fontWeight: '700' },
   breakdownPercentage: { fontSize: 12, fontWeight: '700', marginTop: 3 },
   monthlyTitle: { fontSize: 13, fontWeight: '700', marginTop: 14, marginBottom: 8 },
-  table: { width: '100%', flexDirection: 'row', borderWidth: 1, borderRadius: 8, overflow: 'hidden' },
-  numericScroll: { flex: 1 },
-  numericTable: { width: 376 },
-  tableRow: { flexDirection: 'row' },
-  tableCell: { width: 94, paddingVertical: 8, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', borderRightWidth: 1 },
-  monthTableCell: { width: 88 },
-  tableText: { fontSize: 9, textAlign: 'center' },
-  tableHeaderText: { fontWeight: '700' },
-  monthCell: { fontWeight: '700' },
+  monthlyList: { width: '100%', gap: 8 },
+  monthlyCard: { width: '100%', minWidth: 0, borderWidth: 1, borderRadius: 10, padding: 9 },
+  monthName: { fontSize: 12, lineHeight: 16, fontWeight: '800', marginBottom: 6 },
+  monthlyTypes: { width: '100%', minWidth: 0, flexDirection: 'row', gap: 8 },
+  monthlyType: { flex: 1, minWidth: 0, flexShrink: 1 },
+  monthlyTypeLabel: { fontSize: 10, lineHeight: 14, fontWeight: '700', marginBottom: 2 },
+  monthlyCount: { fontSize: 13, lineHeight: 17, fontWeight: '800' },
+  monthlyPercentage: { fontSize: 11, lineHeight: 15, fontWeight: '700', marginTop: 1 },
   noMonthlyData: { fontSize: 12, lineHeight: 18, marginTop: 14 },
 });
