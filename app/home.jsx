@@ -21,7 +21,6 @@ import { titleCase } from 'title-case';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH * 0.62;
 const CARD_GAP = 14;
-const THEME_COLUMNS = 3;
 
 const calculateSubjectStats = (att) => {
   if (!att) return {};
@@ -412,7 +411,7 @@ export default function HomeTab({ route, navigation }) {
               {Object.keys(Colors).map((name, index) => {
                 const isSelected = themeName === name;
                 const previewPalette = Colors[name]?.[isDark ? 'dark' : 'light'] || Colors.Default.light;
-                const cellWidth = THEME_COLUMNS === 3 ? '31.5%' : '48%';
+                const cellWidth = '31.5%';
 
                 return (
                   <Animatable.View
@@ -441,12 +440,7 @@ export default function HomeTab({ route, navigation }) {
                       {/* Live Color Swatch Preview */}
                       <View style={styles.themeSwatchRow} importantForAccessibility="no-hide-descendants">
                         <View style={[styles.swatchCircle, { backgroundColor: previewPalette.primary }]} />
-                        <View style={[styles.swatchCircle, { backgroundColor: previewPalette.secondary, borderWidth: 1, borderColor: theme.separator }]} />
-                        {isSelected && (
-                          <View style={[styles.selectedBadge, { backgroundColor: theme.primary }]}>
-                            <Ionicons name="checkmark" size={11} color={theme.card} />
-                          </View>
-                        )}
+                        <View style={[styles.swatchCircle, { backgroundColor: previewPalette.secondary }]} />
                       </View>
 
                       <Text
