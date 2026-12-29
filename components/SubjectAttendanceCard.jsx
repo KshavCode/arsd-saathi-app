@@ -79,7 +79,7 @@ function MonthlyType({ label, attended, held, theme, isDark }) {
       ) : (
         <>
           <Text style={[styles.monthlyCount, { color: theme.secondary }]}>--</Text>
-          <Text style={[styles.monthlyPercentage, { color: theme.secondary }]}>No records</Text>
+          <Text style={[styles.monthlyPercentage, { color: theme.secondary }]}>--</Text>
         </>
       )}
     </View>
@@ -97,14 +97,14 @@ function MonthlyBreakdown({ rows, theme, isDark }) {
           <Text style={[styles.monthName, { color: theme.text }]}>{row.month}</Text>
           <View style={styles.monthlyTypes}>
             <MonthlyType
-              label="Theory"
+              label="TH"
               attended={row.theoryAttended}
               held={row.theoryHeld}
               theme={theme}
               isDark={isDark}
             />
             <MonthlyType
-              label="Practical"
+              label="PR"
               attended={row.practicalAttended}
               held={row.practicalHeld}
               theme={theme}
@@ -215,8 +215,8 @@ const styles = StyleSheet.create({
   breakdownValue: { fontSize: 14, fontWeight: '700' },
   breakdownPercentage: { fontSize: 12, fontWeight: '700', marginTop: 3 },
   monthlyTitle: { fontSize: 13, fontWeight: '700', marginTop: 14, marginBottom: 8 },
-  monthlyList: { width: '100%', gap: 8 },
-  monthlyCard: { width: '100%', minWidth: 0, borderWidth: 1, borderRadius: 10, padding: 9 },
+  monthlyList: { width: '100%', minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 8 },
+  monthlyCard: { width: '48%', minWidth: 0, flexGrow: 0, flexShrink: 1, borderWidth: 1, borderRadius: 10, padding: 9 },
   monthName: { fontSize: 12, lineHeight: 16, fontWeight: '800', marginBottom: 6 },
   monthlyTypes: { width: '100%', minWidth: 0, flexDirection: 'row', gap: 8 },
   monthlyType: { flex: 1, minWidth: 0, flexShrink: 1 },
