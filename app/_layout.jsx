@@ -120,7 +120,12 @@ function StackContent() {
       >
         <Stack.Screen name="Login" component={Login} />
         <Stack.Screen name="Home" component={Home} initialParams={homeParams} />
-        <Stack.Screen name="Attendance" component={Attendance} initialParams={homeParams} />
+        <Stack.Screen
+          name="Attendance"
+          component={Attendance}
+          initialParams={homeParams}
+          options={{ cardStyle: { flex: 1, minHeight: 0 } }}
+        />
         <Stack.Screen name="Details" component={Details} initialParams={homeParams} />
         <Stack.Screen name="Helpdesk" component={HelpDesk} initialParams={homeParams} />
         <Stack.Screen name="Notice" component={Notice} initialParams={homeParams} />

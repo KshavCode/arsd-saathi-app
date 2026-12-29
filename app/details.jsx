@@ -64,7 +64,7 @@ function CopyIconButton({ onPress, size, color, successColor }) {
   };
 
   return (
-    <TouchableOpacity onPress={handlePress}>
+    <TouchableOpacity onPress={handlePress} style={styles.copyButton}>
       <Ionicons
         name={copied ? 'checkmark-outline' : 'copy-outline'}
         size={size}
@@ -281,13 +281,14 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 14, fontWeight: '700' },
   detailRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, paddingHorizontal: 16 },
   iconBox: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 16 },
-  detailTextContainer: { flex: 1 },
+  detailTextContainer: { flex: 1, minWidth: 0 },
   detailLabel: { fontSize: 11, fontWeight: '700', marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5, opacity: 0.8 },
-  detailValue: { fontSize: 15, fontWeight: '500', flexWrap: 'wrap' },
+  detailValue: { flex: 1, minWidth: 0, flexShrink: 1, fontSize: 15, fontWeight: '500', flexWrap: 'wrap' },
+  copyButton: { width: 32, height: 32, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   facultyCard: { borderWidth: 1, borderRadius: 16, marginBottom: 16, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 6, elevation: 2, overflow: 'hidden'},
   cardHeader: { flexDirection: 'row', alignItems: 'center', padding: 16},
   headerTextCtx: {flex: 1},
-  teacherName: { fontSize: 16, fontWeight: '700', marginBottom: 4},
+  teacherName: { flex: 1, minWidth: 0, flexShrink: 1, fontSize: 16, fontWeight: '700', marginBottom: 4},
   teacherCode: {fontSize: 12,fontWeight: '500'},
   divider: { height: 1, width: '100%'},
   cardBody: { padding: 16, paddingTop: 14},
