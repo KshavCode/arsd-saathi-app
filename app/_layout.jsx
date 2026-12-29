@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import * as Linking from 'expo-linking';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 
@@ -24,7 +24,6 @@ const Stack = createStackNavigator();
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
 const linking = {
-  prefixes: [Linking.createURL('/'), 'arsdsaathi://'],
   config: {
     screens: {
       Login: 'login',
