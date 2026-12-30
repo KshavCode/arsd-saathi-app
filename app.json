@@ -17,22 +17,7 @@
         "foregroundImage": "./assets/images/icon.png"
       },
       "package": "com.keshav.arsdsaathi",
-      "versionCode": 11,
-      "intentFilters": [
-        {
-          "action": "VIEW",
-          "autoVerify": true,
-          "data": [
-            {
-              "scheme": "arsdsaathi"
-            }
-          ],
-          "category": [
-            "BROWSABLE",
-            "DEFAULT"
-          ]
-        }
-      ]
+      "versionCode": 11
     },
     "plugins": [
       [
@@ -61,10 +46,7 @@
       "expo-sharing",
       "expo-status-bar"
     ],
-    "experiments": {
-    },
     "extra": {
-      "router": {},
       "eas": {
         "projectId": "46d75500-c0b1-4209-be34-625a90ced4d1"
       }
