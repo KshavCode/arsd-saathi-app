@@ -1,51 +1,47 @@
 export const UPDATES_DATA = {
-    date: "January 2026",
-    updates: [
-        {
-            title: "Notices & Announcements",
-            desc: "The button has been relocated to the Home Screen for improved experience."
-        },
-        {
-            title: "Daily Sync",
-            desc: "The app now fetches your data on a daily basis instead of once every two days."
-        },
-        {
-            title: "Themes Rework",
-            desc: "The app now supports dymanic theme respect to your system. Every theme is now getting its own light and dark version."
-        },
-        {
-            title: "Search Bar in ArsdSaathi",
-            desc: "You can now access the whole question bank of FAQs using keywords."
-        },
-        {
-            title: "Attendance Table Rework",
-            desc: "Welcoming a brand new layout for attendance."
-        },
-        {
-            title: "Universal Access to Notices & Chatbot",
-            desc: "These features can be used without logging in."
-        },
-        {
-            title: "Easy Issue Reporting",
-            desc: "Now you are able to report issues in an easy manner."
-        },
-    ],
+  date: "January 2026",
+  updates: [
+    {
+      title: "Themes Rework",
+      desc: "The app now adapts dynamically to your system appearance, with dedicated light and dark variants for every theme."
+    },
+    {
+      title: "Attendance Table Rework",
+      desc: "Introduced a cleaner, redesigned layout for viewing your attendance."
+    },
+    {
+      title: "Notices & Chatbot Without Login",
+      desc: "Relocated the Notices button to the Home Screen and made both Notices and the ArsdSaathi chatbot accessible without logging in."
+    },
+    {
+      title: "FAQ Search Bar",
+      desc: "Search across the entire ArsdSaathi FAQ question bank instantly using keywords."
+    },
+    {
+      title: "Daily Auto-Sync",
+      desc: "The app now refreshes your data daily instead of once every two days."
+    },
+    {
+      title: "In-App Issue Reporting & Legal Docs",
+      desc: "Report issues directly with categorized feedback, and view the Terms & Conditions and Privacy Policy right inside the app."
+    }
+  ],
   fixes: [
-        {
-            title: "New Software Framework",
-            desc: "ArsdSaathi can now support newer Android models along with performance improvements."
-        },
-        {
-            title: "HelpDesk Phone Numbers",
-            desc: "Phone number is now copied to your clipboard as a fallback to support certain Android versions."
-        },
-        {
-            title: "ArsdSaathi Play Store Link",
-            desc: "The name of the app in the footer now redirects to the Play Store for easy sharing and update-checking."
-        },
-        {
-            title: "Memory & Battery Optimization",
-            desc: "Cleaned up memory leaks and duplicate fetches for improved battery life and stability."
-        }
-    ]
+    {
+      title: "Upgraded App Framework",
+      desc: "Updated the underlying framework to support newer Android versions with smoother overall performance."
+    },
+    {
+      title: "Memory & Battery Optimization",
+      desc: "Resolved memory leaks and redundant network requests for better battery life and app stability."
+    },
+    {
+      title: "HelpDesk Phone Numbers",
+      desc: "Added automatic clipboard copy as a fallback when tapping phone numbers on restricted Android versions."
+    },
+    {
+      title: "Play Store Footer Shortcut",
+      desc: "Tapping the app name in the footer now opens the Play Store listing for easy sharing and update checks."
+    }
+  ]
 };
