@@ -2,6 +2,7 @@ import OfflineBanner from '@/components/NoInternet';
 import MenuDrawer from '@/components/MenuDrawer';
 import PrivacyModal from '@/components/PrivacyModal';
 import TermsModal from '@/components/TermsModal';
+import EmailModal from '@/components/EmailModal';
 import { CREDITS_JSON_URL, DEV_MESSAGE_URL, FOOTER_JSON_URL, HELP_EMAIL, PRIVACY_URL, TERMS_URL } from '@/constants/links';
 import { Colors } from '@/constants/themeStyle';
 import { useTheme } from '@/hooks/useTheme';
@@ -175,6 +176,7 @@ export default function HomeTab({ route, navigation }) {
   const requiresSync = Boolean(route.params?.requiresSync);
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
   const openLegal = (section) => {
     if (section === 'terms') setShowTermsModal(true);
     else setShowPrivacyModal(true);
@@ -729,7 +731,7 @@ export default function HomeTab({ route, navigation }) {
           <View style={styles.noticesHeader}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Ionicons name="megaphone" size={20} color={theme.primary} importantForAccessibility="no" />
-              <Text style={[styles.noticesHeaderTitle, { color: theme.primary }]}>Notices</Text>
+              <Text style={[styles.noticesHeaderTitle, { color: theme.primary }]}>Notice Board</Text>
             </View>
             <TouchableOpacity
               onPress={() => navigation.navigate('Notice')}
@@ -809,7 +811,7 @@ export default function HomeTab({ route, navigation }) {
             </TouchableOpacity>
           </View>
           <View style={[styles.footerLegal, { marginTop: 15 }]}>
-            <TouchableOpacity style={styles.footerItem} onPress={handleFeedback} accessibilityRole="button">
+            <TouchableOpacity style={styles.footerItem} onPress={()=>setShowEmailModal(true)} accessibilityRole="button">
               <Text style={[styles.footerLink, { color: theme.footer }]}>Report an Issue?</Text>
             </TouchableOpacity>
           </View>
@@ -858,6 +860,10 @@ export default function HomeTab({ route, navigation }) {
         visible={showPrivacyModal}
         onClose={() => setShowPrivacyModal(false)}
         url={footerLinks.PRIVACY_URL || PRIVACY_URL}
+      />
+      <EmailModal
+        visible={showEmailModal}
+        onClose={() => setShowEmailModal(false)}
       />
     </SafeAreaView>
   );

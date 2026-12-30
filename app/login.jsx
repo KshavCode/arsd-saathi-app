@@ -1,6 +1,7 @@
 import OfflineBanner from '@/components/NoInternet';
 import PrivacyModal from '@/components/PrivacyModal';
 import TermsModal from '@/components/TermsModal';
+import EmailModal from '@/components/EmailModal';
 import { CREDITS_JSON_URL, DEV_MESSAGE_URL, FOOTER_JSON_URL, GENERATE_PASSWORD_URL, HELP_EMAIL, PRIVACY_URL, TERMS_URL } from '@/constants/links';
 import { useTheme } from '@/hooks/useTheme';
 import ArsdScraper from '@/services/ArsdScraper';
@@ -15,9 +16,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 
 const { height } = Dimensions.get('window');
-
-const handleFeedback = () =>
-  Linking.openURL(`mailto:${HELP_EMAIL}?subject=ArsdSaathi Feedback&body=Name: \nRoll Number: \nScreenshots: \n\nIssue/Feedback: `);
 
 const CreditsItem = ({ item, theme }) => {
   if (!item || !item.name) return null;
@@ -72,6 +70,7 @@ export default function Login({ navigation }) {
   const { theme, isDark } = useTheme();
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
   const openLegal = (section) => {
     if (section === 'terms') setShowTermsModal(true);
     else setShowPrivacyModal(true);
@@ -473,7 +472,7 @@ export default function Login({ navigation }) {
                 </TouchableOpacity>
               </View>
               <View style={[styles.footerLegal, { marginTop: 15 }]}>
-                <TouchableOpacity style={styles.footerItem} onPress={handleFeedback} accessibilityRole="button">
+                <TouchableOpacity style={styles.footerItem} onPress={()=>setShowEmailModal(true)} accessibilityRole="button">
                   <Text style={[styles.footerLink, { color: theme.footer }]}>Report an Issue?</Text>
                 </TouchableOpacity>
               </View>
@@ -523,6 +522,10 @@ export default function Login({ navigation }) {
         visible={showPrivacyModal}
         onClose={() => setShowPrivacyModal(false)}
         url={footerLinks.PRIVACY_URL || PRIVACY_URL}
+      />
+      <EmailModal
+        visible={showEmailModal}
+        onClose={() => setShowEmailModal(false)}
       />
     </View>
   );
