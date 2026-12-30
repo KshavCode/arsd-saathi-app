@@ -22,7 +22,6 @@
     "expo-checkbox": "~57.0.0",
     "expo-clipboard": "~57.0.2",
     "expo-constants": "~57.0.25",
-    "expo-font": "~57.0.4",
     "expo-haptics": "~57.0.3",
     "expo-linking": "~57.0.14",
     "expo-print": "~57.0.2",
@@ -31,7 +30,6 @@
     "expo-status-bar": "~57.0.1",
     "lz-string": "^1.5.0",
     "react": "19.2.3",
-    "react-dom": "19.2.3",
     "react-native": "0.86.3",
     "react-native-animatable": "^1.4.0",
     "react-native-gesture-handler": "~2.32.0",
@@ -40,7 +38,6 @@
     "react-native-screens": "~4.26.0",
     "react-native-svg": "15.15.4",
     "react-native-toast-message": "^2.3.3",
-    "react-native-web": "^0.21.4",
     "react-native-webview": "13.16.1",
     "title-case": "^4.3.2"
   },
