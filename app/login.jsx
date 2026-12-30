@@ -11,11 +11,9 @@ import NetInfo from '@react-native-community/netinfo';
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Dimensions, Image, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Alert, Image, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
-
-const { height } = Dimensions.get('window');
 
 const CreditsItem = ({ item, theme }) => {
   if (!item || !item.name) return null;
@@ -78,6 +76,7 @@ export default function Login({ navigation }) {
   const [roll, setRoll] = useState('');
   const [fullName, setFullName] = useState('');
   const [passw, setPassw] = useState('');
+  const [focusedField, setFocusedField] = useState(null);
   const [consentGiven, setConsentGiven] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const [progressMsg, setProgressMsg] = useState('');
@@ -87,15 +86,17 @@ export default function Login({ navigation }) {
   const [showPassword, setShowPassword] = useState(true);
   const [creditsData, setCreditsData] = useState([]);
 
+  const nameInputRef = useRef(null);
+  const passInputRef = useRef(null);
   const verificationTimeoutRef = useRef(null);
   const loginHandledRef = useRef(false);
 
-  const isReadyToSync = roll.length > 0 && fullName.length > 0 && passw.length > 0 && consentGiven && !isVerifying;
+  const isReadyToSync = roll.trim().length > 0 && fullName.trim().length > 0 && passw.length > 0 && consentGiven && !isVerifying;
 
   const handleLogin = async () => {
     Keyboard.dismiss();
 
-    if (!roll || !fullName || !passw) {
+    if (!roll.trim() || !fullName.trim() || !passw) {
       return Toast.show({
         position: 'top',
         topOffset: 50,
@@ -124,6 +125,7 @@ export default function Login({ navigation }) {
     loginHandledRef.current = false;
     setProgressMsg('Connecting to ARSD Portal...');
     setIsVerifying(true);
+    AccessibilityInfo.announceForAccessibility('Connecting to ARSD Portal');
 
     if (verificationTimeoutRef.current) clearTimeout(verificationTimeoutRef.current);
     verificationTimeoutRef.current = setTimeout(() => {
@@ -141,7 +143,7 @@ export default function Login({ navigation }) {
 
     setProgressMsg('Login Verified! Opening Dashboard...');
     const now = Date.now().toString();
-    const credentials = { name: fullName, rollNo: roll, passw: passw };
+    const credentials = { name: fullName.trim(), rollNo: roll.trim(), passw: passw };
 
     await AsyncStorage.multiSet([
       ['USER_CREDENTIALS', JSON.stringify(credentials)],
@@ -251,146 +253,182 @@ export default function Login({ navigation }) {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <SafeAreaView>
-            <View style={styles.heroSection} importantForAccessibility="no-hide-descendants">
-              <View style={[styles.logoWrapper, { backgroundColor: theme.card, shadowColor: theme.primary }]}>
+            {/* Compact Modern Brand Header */}
+            <View style={styles.heroRow} accessible={true} accessibilityRole="header" accessibilityLabel="ArsdSaathi Student Portal Login">
+              <View style={[styles.logoWrapper, { backgroundColor: theme.card, borderColor: theme.separator }]} importantForAccessibility="no-hide-descendants">
                 <Image source={require('../assets/images/icon.png')} style={styles.logo} resizeMode="contain" />
+              </View>
+              <View style={styles.heroTextWrap} importantForAccessibility="no-hide-descendants">
+                <Text style={[styles.brandTitle, { color: theme.text }]}>ArsdSaathi</Text>
+                <Text style={[styles.brandSubtitle, { color: theme.secondary }]}>Sign in with your ARSD portal credentials</Text>
               </View>
             </View>
 
+            {/* Developer Note Banner */}
             {devMessage && devMessage.showMessage && (
               <View
-                style={[styles.devCard, { backgroundColor: theme.error + '12', borderColor: theme.error + '35' }]}
+                style={[styles.devCard, { backgroundColor: theme.error + '12', borderColor: theme.error + '40' }]}
                 accessible={true}
                 accessibilityRole="alert"
                 accessibilityLabel={`Developer Note: ${devMessage.message}`}
               >
-                <Ionicons name="megaphone" size={20} color={theme.error} style={{ marginRight: 10 }} importantForAccessibility="no" />
+                <Ionicons name="megaphone-outline" size={18} color={theme.error} style={{ marginRight: 9, marginTop: 1 }} importantForAccessibility="no" />
                 <View style={{ flex: 1 }} importantForAccessibility="no-hide-descendants">
                   <Text style={[styles.devTitle, { color: theme.error }]}>Developer Note</Text>
-                  <Text style={[styles.devDesc, { color: theme.secondary }]}>{devMessage.message}</Text>
+                  <Text style={[styles.devDesc, { color: theme.text }]}>{devMessage.message}</Text>
                 </View>
               </View>
             )}
 
-            <View style={[styles.formCard, { backgroundColor: theme.card }]}>
-              <View style={[styles.inputWrap, { backgroundColor: theme.background, borderColor: theme.borderColor || theme.separator }]}>
-                <Ionicons name="id-card-outline" size={20} color={theme.secondary} style={styles.inputIcon} importantForAccessibility="no" />
+            {/* Compact Login Form Card */}
+            <View style={[styles.formCard, { backgroundColor: theme.card, borderColor: theme.separator }]}>
+              <View style={[styles.inputWrap, { backgroundColor: theme.background, borderColor: focusedField === 'roll' ? theme.primary : theme.separator }]}>
+                <Ionicons name="id-card-outline" size={19} color={focusedField === 'roll' ? theme.primary : theme.secondary} style={styles.inputIcon} importantForAccessibility="no" />
                 <TextInput
                   style={[styles.input, { color: theme.text }]}
-                  placeholder="Roll No. (23/380XX)"
+                  placeholder="Roll No. (e.g. 23/380XX)"
                   placeholderTextColor={theme.secondary}
                   value={roll}
                   onChangeText={setRoll}
+                  onFocus={() => setFocusedField('roll')}
+                  onBlur={() => setFocusedField(null)}
                   autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="next"
+                  onSubmitEditing={() => nameInputRef.current?.focus()}
                   accessibilityLabel="College Roll Number"
                   accessibilityHint="Enter your college roll number"
                 />
+                {roll.length > 0 && (
+                  <TouchableOpacity onPress={() => setRoll('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Clear roll number">
+                    <Ionicons name="close-circle" size={18} color={theme.secondary} importantForAccessibility="no" />
+                  </TouchableOpacity>
+                )}
               </View>
-              <View style={[styles.inputWrap, { backgroundColor: theme.background, borderColor: theme.borderColor || theme.separator }]}>
-                <Ionicons name="person-outline" size={20} color={theme.secondary} style={styles.inputIcon} importantForAccessibility="no" />
+
+              <View style={[styles.inputWrap, { backgroundColor: theme.background, borderColor: focusedField === 'name' ? theme.primary : theme.separator }]}>
+                <Ionicons name="person-outline" size={19} color={focusedField === 'name' ? theme.primary : theme.secondary} style={styles.inputIcon} importantForAccessibility="no" />
                 <TextInput
+                  ref={nameInputRef}
                   style={[styles.input, { color: theme.text }]}
                   placeholder="Full Name (As on ID Card)"
                   placeholderTextColor={theme.secondary}
                   value={fullName}
                   onChangeText={setFullName}
+                  onFocus={() => setFocusedField('name')}
+                  onBlur={() => setFocusedField(null)}
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                  returnKeyType="next"
+                  onSubmitEditing={() => passInputRef.current?.focus()}
                   accessibilityLabel="Full Name"
                   accessibilityHint="Enter your full name exactly as it appears on your ID card"
                 />
               </View>
-              <View style={[styles.inputWrap, { backgroundColor: theme.background, borderColor: theme.borderColor || theme.separator }]}>
-                <Ionicons name="key-outline" size={20} color={theme.secondary} style={styles.inputIcon} importantForAccessibility="no" />
+
+              <View style={[styles.inputWrap, { marginBottom: 8, backgroundColor: theme.background, borderColor: focusedField === 'pass' ? theme.primary : theme.separator }]}>
+                <Ionicons name="key-outline" size={19} color={focusedField === 'pass' ? theme.primary : theme.secondary} style={styles.inputIcon} importantForAccessibility="no" />
                 <TextInput
+                  ref={passInputRef}
                   style={[styles.input, { color: theme.text }]}
                   placeholder="Portal Password"
                   placeholderTextColor={theme.secondary}
                   value={passw}
                   onChangeText={setPassw}
-                  keyboardType="default"
+                  onFocus={() => setFocusedField('pass')}
+                  onBlur={() => setFocusedField(null)}
                   secureTextEntry={showPassword}
+                  returnKeyType="done"
+                  onSubmitEditing={() => isReadyToSync && handleLogin()}
                   accessibilityLabel="Portal Password"
                   accessibilityHint="Enter your college portal password"
                 />
-                <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={{ height: '70%', width: '10%', alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={25} color={theme.primary} />
+                <TouchableOpacity
+                  onPress={() => setShowPassword(!showPassword)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  style={styles.eyeBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? 'Show password' : 'Hide password'}
+                >
+                  <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={theme.primary} importantForAccessibility="no" />
                 </TouchableOpacity>
               </View>
+
               <TouchableOpacity
-                style={{ marginBottom: 25, marginLeft: 10, marginTop: -5, flexDirection: 'row', gap: 5 }}
+                style={styles.genPassRow}
                 onPress={() => Linking.openURL(GENERATE_PASSWORD_URL)}
                 accessibilityRole="link"
-                accessibilityLabel="Need to generate a password? Opens in web browser."
+                accessibilityLabel="First time user? Generate your portal password in browser"
               >
-                <Text style={[styles.linkText, { color: theme.primary, fontSize: 13 }]} importantForAccessibility="no">
-                  First Time? Generate your Password?
+                <Text style={[styles.linkText, { color: theme.primary, fontSize: 12.5 }]} importantForAccessibility="no">
+                  First time? Generate your password
                 </Text>
-                <Ionicons name="open-outline" size={15} color={theme.primary} />
+                <Ionicons name="open-outline" size={13} color={theme.primary} importantForAccessibility="no" />
               </TouchableOpacity>
 
-              <TouchableOpacity
-                style={styles.consentWrap}
-                onPress={() => setConsentGiven(!consentGiven)}
-                activeOpacity={0.6}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: consentGiven }}
-                accessibilityLabel="I agree to the Terms and Privacy Policy"
-              >
-                <Ionicons
-                  name={consentGiven ? 'checkmark-circle' : 'ellipse-outline'}
-                  size={22}
-                  color={consentGiven ? theme.primary : theme.secondary}
-                  style={{ marginRight: 5 }}
-                  importantForAccessibility="no"
-                />
-                <Text style={[styles.consentText, { color: theme.secondary }]} importantForAccessibility="no">
-                  I agree to the{' '}
-                  <Text style={[styles.linkText, { color: theme.primary }]} onPress={() => openLegal('terms')}>
+              {/* Separated Checkbox & Legal Links for Clean Touch + Screen Reader Navigation */}
+              <View style={styles.consentRow}>
+                <TouchableOpacity
+                  onPress={() => setConsentGiven(!consentGiven)}
+                  activeOpacity={0.7}
+                  style={styles.checkboxHitArea}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: consentGiven }}
+                  accessibilityLabel="Agree to Terms and Privacy Policy"
+                >
+                  <Ionicons
+                    name={consentGiven ? 'checkmark-circle' : 'ellipse-outline'}
+                    size={22}
+                    color={consentGiven ? theme.primary : theme.secondary}
+                    importantForAccessibility="no"
+                  />
+                </TouchableOpacity>
+                <Text style={[styles.consentText, { color: theme.secondary }]}>
+                  <Text onPress={() => setConsentGiven(!consentGiven)}>I agree to the </Text>
+                  <Text style={[styles.linkText, { color: theme.primary }]} onPress={() => openLegal('terms')} accessibilityRole="link" accessibilityLabel="Read Terms and Conditions">
                     Terms
-                  </Text>{' '}
-                  &{' '}
-                  <Text style={[styles.linkText, { color: theme.primary }]} onPress={() => openLegal('privacy')}>
-                    Privacy
+                  </Text>
+                  {' & '}
+                  <Text style={[styles.linkText, { color: theme.primary }]} onPress={() => openLegal('privacy')} accessibilityRole="link" accessibilityLabel="Read Privacy Policy">
+                    Privacy Policy
                   </Text>
                 </Text>
-              </TouchableOpacity>
-
-              <View style={styles.actionWrap}>
-                {isVerifying ? (
-                  <View
-                    style={[styles.submitBtn, { backgroundColor: theme.primary, shadowColor: theme.primary, opacity: 0.9 }]}
-                    accessible={true}
-                    accessibilityState={{ busy: true }}
-                    accessibilityLabel={`Verifying credentials. ${progressMsg}`}
-                  >
-                    <ActivityIndicator size="small" color={isDark ? theme.background : '#FFF'} style={{ marginRight: 10 }} />
-                    <Text style={[styles.submitText, { color: isDark ? theme.background : '#FFF' }]} importantForAccessibility="no">
-                      {progressMsg || 'Verifying...'}
-                    </Text>
-                  </View>
-                ) : (
-                  <TouchableOpacity
-                    style={[
-                      styles.submitBtn,
-                      { backgroundColor: theme.primary, shadowColor: theme.primary },
-                      !isReadyToSync && { backgroundColor: disabledBtnBg, elevation: 0 },
-                    ]}
-                    onPress={handleLogin}
-                    disabled={!isReadyToSync}
-                    accessibilityRole="button"
-                    accessibilityState={{ disabled: !isReadyToSync }}
-                    accessibilityLabel="Connect Account"
-                    accessibilityHint="Logs you in and syncs your college data"
-                  >
-                    <Text style={[styles.submitText, { color: submitTextColor }]} importantForAccessibility="no">
-                      Connect Account
-                    </Text>
-                    <Ionicons name="arrow-forward" size={20} color={submitTextColor} importantForAccessibility="no" />
-                  </TouchableOpacity>
-                )}
               </View>
+
+              {isVerifying ? (
+                <View
+                  style={[styles.submitBtn, { backgroundColor: theme.primary, opacity: 0.9 }]}
+                  accessible={true}
+                  accessibilityState={{ busy: true }}
+                  accessibilityLiveRegion="polite"
+                  accessibilityLabel={`Verifying credentials. ${progressMsg}`}
+                >
+                  <ActivityIndicator size="small" color={isDark ? theme.background : '#FFF'} style={{ marginRight: 10 }} />
+                  <Text style={[styles.submitText, { color: isDark ? theme.background : '#FFF' }]} importantForAccessibility="no">
+                    {progressMsg || 'Verifying...'}
+                  </Text>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  style={[styles.submitBtn, { backgroundColor: theme.primary }, !isReadyToSync && { backgroundColor: disabledBtnBg }]}
+                  onPress={handleLogin}
+                  disabled={!isReadyToSync}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !isReadyToSync }}
+                  accessibilityLabel="Connect Account"
+                  accessibilityHint="Logs you in and syncs your college data"
+                >
+                  <Text style={[styles.submitText, { color: submitTextColor }]} importantForAccessibility="no">
+                    Connect Account
+                  </Text>
+                  <Ionicons name="arrow-forward" size={19} color={submitTextColor} importantForAccessibility="no" />
+                </TouchableOpacity>
+              )}
+
               {isVerifying && (
                 <ArsdScraper
-                  credentials={{ name: fullName, rollNo: roll, passw: passw }}
+                  credentials={{ name: fullName.trim(), rollNo: roll.trim(), passw: passw }}
                   onProgress={setProgressMsg}
                   onLoginSuccess={handleLoginSuccess}
                   onFinish={handleLoginSuccess}
@@ -399,56 +437,60 @@ export default function Login({ navigation }) {
               )}
             </View>
 
-            <View style={[styles.publicResourcesRow, {marginBottom:10}]}>
+            {/* Unified 3-Item Quick-Access Dock (No Login Required) */}
+            <View style={styles.quickDockRow}>
               <TouchableOpacity
-                style={[styles.publicResourceBtn, { backgroundColor: theme.card, borderColor: theme.primary }]}
-                onPress={() => navigation.navigate("Notice")}
+                style={[styles.quickDockBtn, { backgroundColor: theme.card, borderColor: theme.separator }]}
+                onPress={() => navigation.navigate('Notice')}
                 activeOpacity={0.75}
                 accessibilityRole="button"
                 accessibilityLabel="Notices"
-                accessibilityHint="View college notices"
+                accessibilityHint="View college notices without logging in"
               >
-                <Ionicons name="megaphone-outline" size={20} color={theme.primary} importantForAccessibility="no" />
-                <Text style={[styles.publicResourceText, { color: theme.text }]} importantForAccessibility="no">Notices</Text>
+                <Ionicons name="megaphone-outline" size={19} color={theme.primary} importantForAccessibility="no" />
+                <Text style={[styles.quickDockText, { color: theme.text }]} importantForAccessibility="no">Notices</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.publicResourceBtn, { backgroundColor: theme.card, borderColor: theme.primary }]}
-                onPress={() => navigation.navigate("Faq")}
+                style={[styles.quickDockBtn, { backgroundColor: theme.card, borderColor: theme.separator }]}
+                onPress={() => navigation.navigate('Faq')}
                 activeOpacity={0.75}
                 accessibilityRole="button"
-                accessibilityLabel="Chatbot"
-                accessibilityHint="Open ArsdSaathi chatbot"
+                accessibilityLabel="ArsdSaathi Chatbot"
+                accessibilityHint="Open ArsdSaathi FAQ chatbot"
               >
-                <Ionicons name="chatbubble-ellipses-outline" size={20} color={theme.primary} importantForAccessibility="no" />
-                <Text style={[styles.publicResourceText, { color: theme.text }]} importantForAccessibility="no">Chatbot</Text>
+                <Ionicons name="chatbubble-ellipses-outline" size={19} color={theme.primary} importantForAccessibility="no" />
+                <Text style={[styles.quickDockText, { color: theme.text }]} importantForAccessibility="no">Chatbot</Text>
               </TouchableOpacity>
-            </View>
-            <View style={styles.publicResourcesRow}>
+
               <TouchableOpacity
-                style={[styles.publicResourceBtn, { backgroundColor: theme.card, borderColor: theme.primary }]}
-                onPress={() => navigation.navigate("Whatsnew")}
+                style={[styles.quickDockBtn, { backgroundColor: theme.card, borderColor: theme.separator }]}
+                onPress={() => navigation.navigate('Whatsnew')}
                 activeOpacity={0.75}
                 accessibilityRole="button"
                 accessibilityLabel="What's New"
-                accessibilityHint="Open list of changes in this version of app"
+                accessibilityHint="View updates and fixes in this version"
               >
-                <Ionicons name="build-outline" size={20} color={theme.primary} importantForAccessibility="no" />
-                <Text style={[styles.publicResourceText, { color: theme.text }]} importantForAccessibility="no">What&apos;s New?</Text>
+                <Ionicons name="sparkles-outline" size={19} color={theme.primary} importantForAccessibility="no" />
+                <Text style={[styles.quickDockText, { color: theme.text }]} importantForAccessibility="no">What&apos;s New</Text>
               </TouchableOpacity>
             </View>
 
-            <View style={styles.helpSection} accessible={true} accessibilityLabel="Login Issues? First, try your first name in capitals as the password. Second, visit the admin office for portal modifications.">
-              <Text style={[styles.helpTitle, { color: theme.text }]} importantForAccessibility="no">
-                Login Issues?
-              </Text>
+            {/* Compact Help Callout */}
+            <View
+              style={[styles.helpBanner, { backgroundColor: theme.card, borderColor: theme.separator }]}
+              accessible={true}
+              accessibilityLabel="Login Issues? Visit the admin office for portal modifications."
+            >
+              <Ionicons name="information-circle-outline" size={18} color={theme.primary} importantForAccessibility="no" />
               <Text style={[styles.helpText, { color: theme.secondary }]} importantForAccessibility="no">
+                <Text style={{ color: theme.text, fontWeight: '700' }}>Login Issues? </Text>
                 Visit the admin office for portal modifications.
               </Text>
             </View>
 
-            {/* Footer Section */}
-            <View style={[styles.footerContainer, { backgroundColor: theme.card, marginTop: 30 }]}>
+            {/* Footer Section (Unchanged) */}
+            <View style={[styles.footerContainer, { backgroundColor: theme.card, marginTop: 22 }]}>
               <View style={styles.footerGrid}>
                 <TouchableOpacity style={styles.footerItem} onPress={() => Linking.openURL(footerLinks.STUDENT_PORTAL_URL)} accessibilityRole="link">
                   <Text style={[styles.footerLink, { color: theme.footer }]}>Official Portal</Text>
@@ -485,7 +527,7 @@ export default function Login({ navigation }) {
                 </TouchableOpacity>
               </View>
               <View style={[styles.footerLegal, { marginTop: 15 }]}>
-                <TouchableOpacity style={styles.footerItem} onPress={()=>setShowEmailModal(true)} accessibilityRole="button">
+                <TouchableOpacity style={styles.footerItem} onPress={() => setShowEmailModal(true)} accessibilityRole="button">
                   <Text style={[styles.footerLink, { color: theme.footer }]}>Report an Issue?</Text>
                 </TouchableOpacity>
               </View>
@@ -546,29 +588,33 @@ export default function Login({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scrollContent: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 5 },
-  heroSection: { alignItems: 'center', marginTop: height * 0.05, marginBottom: 20 },
-  logoWrapper: { width: 85, height: 85, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: 0, elevation: 8, shadowOpacity: 0.15, shadowRadius: 10, shadowOffset: { width: 0, height: 8 } },
+  scrollContent: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 8 },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14, paddingHorizontal: 2, marginTop: 30 },
+  logoWrapper: { width: 52, height: 52, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   logo: { width: '70%', height: '70%' },
-  devCard: { flexDirection: 'row', padding: 10, borderRadius: 5, borderWidth: 1, marginBottom: 20 },
-  devTitle: { fontSize: 14, fontWeight: '700', marginBottom: 4 },
-  devDesc: { fontSize: 13, lineHeight: 18 },
-  formCard: { borderRadius: 28, padding: 24, elevation: 12, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, marginBottom: 25 },
-  inputWrap: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: 16, height: 56, marginBottom: 16, paddingHorizontal: 16 },
-  inputIcon: { marginRight: 12 },
-  input: { flex: 1, fontSize: 15, fontWeight: '500', height: '100%' },
-  consentWrap: { flexDirection: 'row', alignItems: 'center', marginBottom: 7, borderRadius: 14 },
-  consentText: { flex: 1, fontSize: 13 },
+  heroTextWrap: { flex: 1 },
+  brandTitle: { fontSize: 21, fontWeight: '800', letterSpacing: -0.3 },
+  brandSubtitle: { fontSize: 12.5, fontWeight: '500', marginTop: 1 },
+  devCard: { flexDirection: 'row', alignItems: 'flex-start', padding: 11, borderRadius: 12, borderWidth: 1, marginBottom: 14 },
+  devTitle: { fontSize: 13, fontWeight: '800', marginBottom: 2 },
+  devDesc: { fontSize: 12.5, lineHeight: 17 },
+  formCard: { borderRadius: 22, borderWidth: 1, padding: 16, marginBottom: 14 },
+  inputWrap: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.2, borderRadius: 13, height: 50, marginBottom: 11, paddingHorizontal: 13 },
+  inputIcon: { marginRight: 10 },
+  input: { flex: 1, fontSize: 14.5, fontWeight: '500', height: '100%' },
+  eyeBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', marginRight: -4 },
+  genPassRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 4, marginBottom: 14, paddingVertical: 2 },
+  consentRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
+  checkboxHitArea: { paddingRight: 8, paddingVertical: 2 },
+  consentText: { flex: 1, fontSize: 13, lineHeight: 18 },
   linkText: { fontWeight: '700', textDecorationLine: 'underline' },
-  actionWrap: { minHeight: 60, justifyContent: 'center' },
-  submitBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 56, borderRadius: 16, elevation: 6, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
-  submitText: { fontSize: 16, fontWeight: '700', marginRight: 8 },
-  publicResourcesRow: { flexDirection: 'row', gap: 12, marginBottom: 25 },
-  publicResourceBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: 10, borderWidth: .5, paddingVertical: 15, paddingHorizontal: 14 },
-  publicResourceText: { fontSize: 15, fontWeight: '700' },
-  helpSection: { paddingHorizontal: 10 },
-  helpTitle: { fontSize: 16, fontWeight: '700' },
-  helpText: { fontSize: 13, lineHeight: 22 },
+  submitBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 50, borderRadius: 14, gap: 8 },
+  submitText: { fontSize: 15.5, fontWeight: '700' },
+  quickDockRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  quickDockBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: 14, borderWidth: 1, paddingVertical: 12, paddingHorizontal: 6 },
+  quickDockText: { fontSize: 12.5, fontWeight: '700' },
+  helpBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 12, borderWidth: 1 },
+  helpText: { flex: 1, fontSize: 12.5, lineHeight: 17 },
   footerContainer: { borderRadius: 24, padding: 20, marginTop: 10, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
   footerGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 15 },
   footerItem: { width: '50%', alignItems: 'center' },
