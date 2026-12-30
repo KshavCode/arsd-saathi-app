@@ -4,6 +4,12 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { useTheme } from '@/hooks/useTheme';
+import {
+  compressPolicy,
+  decompressPolicy,
+  isCompressedPolicy,
+  parsePolicyDocument,
+} from '@/utils/policyCompression';
 
 const toRawGithubUrl = (url) =>
   url.trim().replace(
@@ -11,31 +17,9 @@ const toRawGithubUrl = (url) =>
     'https://raw.githubusercontent.com/$1/$2/'
   );
 
-const parseMarkdown = (markdown) =>
-  markdown
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line, index) => {
-      if (/^#{1,6}\s/.test(line)) {
-        return { type: 'heading', text: line.replace(/^#{1,6}\s+/, ''), key: index };
-      }
-      if (/^[-*]\s/.test(line)) {
-        return { type: 'bullet', text: line.replace(/^[-*]\s+/, ''), key: index };
-      }
-      return { type: 'paragraph', text: line, key: index };
-    });
-
-const stripInlineMarkdown = (text) =>
-  text
-    .replace(/\*\*(.*?)\*\*/g, '$1')
-    .replace(/__(.*?)__/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
-
 export default function LegalPolicyModal({ visible, onClose, title, url, cacheKey }) {
   const { theme } = useTheme();
-  const [content, setContent] = useState('');
+  const [blocks, setBlocks] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [isShowingCachedCopy, setIsShowingCachedCopy] = useState(false);
@@ -49,16 +33,35 @@ export default function LegalPolicyModal({ visible, onClose, title, url, cacheKe
     const timeout = setTimeout(() => controller.abort(), 12000);
 
     const loadPolicy = async () => {
+      let cachedCompressedValue = '';
+
       setIsLoading(true);
       setError('');
-      setContent('');
+      setBlocks([]);
       setIsShowingCachedCopy(false);
 
       try {
         const cachedContent = await AsyncStorage.getItem(cacheKey);
-        if (isActive && cachedContent) {
-          setContent(cachedContent);
-          setIsShowingCachedCopy(true);
+        if (cachedContent) {
+          const cachedBlocks = decompressPolicy(cachedContent);
+          if (isActive && cachedBlocks.length > 0) {
+            setBlocks(cachedBlocks);
+            setIsShowingCachedCopy(true);
+          }
+
+          if (isCompressedPolicy(cachedContent)) {
+            cachedCompressedValue = cachedContent;
+          } else if (cachedBlocks.length > 0) {
+            const migrated = compressPolicy(cachedBlocks);
+            if (migrated) {
+              cachedCompressedValue = migrated;
+              try {
+                await AsyncStorage.setItem(cacheKey, migrated);
+              } catch (migrationError) {
+                console.warn(`Failed to migrate cached ${title}:`, migrationError);
+              }
+            }
+          }
         }
       } catch (cacheError) {
         console.warn(`Failed to load cached ${title}:`, cacheError);
@@ -77,15 +80,20 @@ export default function LegalPolicyModal({ visible, onClose, title, url, cacheKe
         if (!response.ok) throw new Error(`The policy could not be loaded (HTTP ${response.status}).`);
 
         const latestContent = (await response.text()).trim();
-        if (!latestContent) throw new Error('The policy document is empty.');
+        const latestBlocks = parsePolicyDocument(latestContent);
+        if (latestBlocks.length === 0) throw new Error('The policy document is empty.');
 
         if (!isActive) return;
-        setContent(latestContent);
+        setBlocks(latestBlocks);
         setIsShowingCachedCopy(false);
-        try {
-          await AsyncStorage.setItem(cacheKey, latestContent);
-        } catch (cacheError) {
-          console.warn(`Failed to cache ${title}:`, cacheError);
+
+        const compressed = compressPolicy(latestBlocks);
+        if (compressed && compressed !== cachedCompressedValue) {
+          try {
+            await AsyncStorage.setItem(cacheKey, compressed);
+          } catch (cacheError) {
+            console.warn(`Failed to cache ${title}:`, cacheError);
+          }
         }
       } catch (fetchError) {
         if (!isActive) return;
@@ -107,7 +115,7 @@ export default function LegalPolicyModal({ visible, onClose, title, url, cacheKe
     };
   }, [visible, url, cacheKey, retryCount, title]);
 
-  const blocks = content ? parseMarkdown(content) : [];
+  const hasContent = blocks.length > 0;
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -127,12 +135,12 @@ export default function LegalPolicyModal({ visible, onClose, title, url, cacheKe
             </TouchableOpacity>
           </View>
 
-          {isLoading && !content ? (
+          {isLoading && !hasContent ? (
             <View style={styles.stateContainer}>
               <ActivityIndicator size="large" color={theme.primary} />
               <Text style={[styles.stateText, { color: theme.secondary }]}>Loading policy...</Text>
             </View>
-          ) : error && !content ? (
+          ) : error && !hasContent ? (
             <View style={styles.stateContainer}>
               <Ionicons name="alert-circle-outline" size={32} color={theme.error} />
               <Text style={[styles.errorText, { color: theme.text }]}>{error}</Text>
@@ -175,7 +183,7 @@ export default function LegalPolicyModal({ visible, onClose, title, url, cacheKe
                     ]}
                   >
                     {block.type === 'bullet' ? '\u2022  ' : ''}
-                    {stripInlineMarkdown(block.text)}
+                    {block.text}
                   </Text>
                 ))}
               </ScrollView>
