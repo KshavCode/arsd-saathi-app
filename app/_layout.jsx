@@ -114,6 +114,7 @@ function StackContent() {
           headerShown: false,
           animation: 'slide_from_right',
           detachPreviousScreen: false,
+          freezeOnBlur: true,
         }}
       >
         <Stack.Screen name="Login" component={Login} />
