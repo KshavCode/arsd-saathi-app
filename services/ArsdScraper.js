@@ -1,552 +1,311 @@
-import { REMOTE_MANIFEST_URL, WEBSITE_JSON_URL, NOTICES_URL as noticesUrl } from "@/constants/links";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { useEffect, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { WebView } from "react-native-webview";
+import { NOTICES_URL, REMOTE_MANIFEST_URL, WEBSITE_JSON_URL } from '@/constants/links';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const FALLBACK_CONFIG = {
   login: {
-    path_match: "login",
-    fields: { roll_input: "txtrollno", name_input: "txtname", pass_input: "txtpassword", submit_btn: "btnsearch" },
+    path_match: 'login',
+    fields: { roll_input: 'txtrollno', name_input: 'txtname', pass_input: 'txtpassword', submit_btn: 'btnsearch' },
   },
   basic_details: {
-    path_match: "STD_Basic_Details.aspx",
-    wait_for: "lbleno",
+    path_match: 'STD_Basic_Details.aspx',
     fields: {
-      enrollmentNumber: "lbleno",
-      name: "lblname",
-      rollNo: "lblrollno",
-      fatherName: "lblfname",
-      courseCode: "lblcoursecode",
-      courseName: "lblcoursename",
-      part: "lblpart",
-      sem: "lblsem",
-      mobile: "lblmobileno",
-      email: "lblemail",
-      address: "lbladdress_local",
+      enrollmentNumber: 'lbleno',
+      name: 'lblname',
+      rollNo: 'lblrollno',
+      fatherName: 'lblfname',
+      courseCode: 'lblcoursecode',
+      courseName: 'lblcoursename',
+      part: 'lblpart',
+      sem: 'lblsem',
+      mobile: 'lblmobileno',
+      email: 'lblemail',
+      address: 'lbladdress_local',
     },
   },
-  mentor: {
-    path_match: "Mentor_Details.aspx",
-    wait_for: "lblmentor_name",
-    fields: { mentor: "lblmentor_name" },
-  },
+  mentor: { path_match: 'Mentor_Details.aspx', fields: { mentor: 'lblmentor_name' } },
   attendance: {
-    path_match: "Attendance_Report_Monthly.aspx",
-    dropdown_id: "ddlpapertype",
-    search_btn_id: "btnsearch",
-    table_id: "gvshow",
-    percent_label_id: "lbl_percentage",
+    path_match: 'Attendance_Report_Monthly.aspx',
+    dropdown_id: 'ddlpapertype',
+    search_btn_id: 'btnsearch',
+    table_id: 'gvshow',
+    percent_label_id: 'lbl_percentage',
     theory_val: "'TE'",
     practical_val: "'PE'",
   },
-  faculty: {
-    path_match: "Check_Student_Faculty_Details.aspx",
-    table_id: "gvshow",
-  },
-  redirect: { path_match: "Home.aspx" },
+  faculty: { path_match: 'Check_Student_Faculty_Details.aspx', table_id: 'gvshow' },
 };
 
-const stripTags = (html = "") =>
-  html
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&#039;|&apos;/gi, "'")
+const MOBILE_UA =
+  'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const decodeHtml = (s = '') =>
+  s
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/&#0*39;|&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
 
-const syncNoticesInBackground = async () => {
-  try {
-    const res = await fetch(noticesUrl);
-    if (!res.ok) return;
-    const html = await res.text();
-    const cards = html.split(/class=["'][^"']*announcement-item-card[^"']*["']/i).slice(1);
-    const prevYear = (new Date().getFullYear() - 1).toString();
-    const fresh = [];
+const stripTags = (html = '') => decodeHtml(html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 
-    for (const card of cards) {
-      if (fresh.length >= 3) break;
-      const linkMatch =
-        card.match(/<a[^>]*class=["'][^"']*announcement-main-title[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i) ||
-        card.match(/<a[^>]*href=["']([^"']+)["'][^>]*class=["'][^"']*announcement-main-title[^"']*["'][^>]*>([\s\S]*?)<\/a>/i);
-      if (!linkMatch) continue;
-
-      const rawHref = linkMatch[1].trim();
-      const title = stripTags(linkMatch[2]);
-      const day = stripTags((card.match(/class=["'][^"']*day-text[^"']*["'][^>]*>([\s\S]*?)<\//i) || [])[1]);
-      const monthYear = stripTags((card.match(/class=["'][^"']*month-year-text[^"']*["'][^>]*>([\s\S]*?)<\//i) || [])[1]);
-      const date = `${day} ${monthYear}`.trim();
-
-      if (date && date.includes(prevYear)) break;
-      if (!title || !rawHref) continue;
-
-      const url = rawHref.startsWith("http") ? rawHref : new URL(rawHref, noticesUrl).toString();
-      fresh.push({ id: title, title, url, date: date || "New" });
-    }
-
-    if (fresh.length > 0) {
-      const existingRaw = await AsyncStorage.getItem("SAVED_NOTICES");
-      const existing = existingRaw ? JSON.parse(existingRaw) : [];
-      const newIds = new Set(fresh.map((n) => n.id));
-      await AsyncStorage.setItem("SAVED_NOTICES", JSON.stringify([...fresh, ...existing.filter((n) => !newIds.has(n.id))]));
-    }
-  } catch {
-    // Non-blocking background sync
-  }
+const getAttr = (tag, attr) => {
+  const m = tag.match(new RegExp(`\\b${attr}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
+  return m ? decodeHtml(m[1] ?? m[2] ?? m[3] ?? '') : null;
 };
 
-const ArsdScraper = ({ credentials, onProgress, onLoginSuccess, onFinish, onError }) => {
-  const webViewRef = useRef(null);
-  const [websiteLinks, setWebsiteLinks] = useState(null);
-  const [scraperConfig, setScraperConfig] = useState(null);
-  const pendingBatchRef = useRef([]);
-  const loginNotifiedRef = useRef(false);
-  const errorNotifiedRef = useRef(false);
+const getTextById = (html, id) => {
+  if (!html || !id) return '';
+  const m = html.match(new RegExp(`<([a-z0-9]+)\\b[^>]*\\bid\\s*=\\s*["']${esc(id)}["'][^>]*>([\\s\\S]*?)<\\/\\1>`, 'i'));
+  return m ? stripTags(m[2]) : '';
+};
 
-  useEffect(() => {
-    let active = true;
-    syncNoticesInBackground();
+const getControlMeta = (html, id) => {
+  const m = html.match(new RegExp(`<(?:input|select)\\b[^>]*\\bid\\s*=\\s*["']${esc(id)}["'][^>]*>`, 'i'));
+  return m ? { name: getAttr(m[0], 'name') || id, value: getAttr(m[0], 'value') || '' } : { name: id, value: '' };
+};
 
-    const initializeScraper = async () => {
-      try {
-        const [[, cachedLinksRaw], [, cachedConfigRaw]] = await AsyncStorage.multiGet([
-          "@website_links_cache",
-          "@scraper_active_config",
-        ]);
+const resolveSelectOption = (html, selectId, rawVal) => {
+  const m = html.match(new RegExp(`<select\\b[^>]*\\bid\\s*=\\s*["']${esc(selectId)}["'][^>]*>([\\s\\S]*?)<\\/select>`, 'i'));
+  if (!m) return rawVal;
+  const norm = parseInt(rawVal, 10).toString();
+  const pad = rawVal.length < 2 ? `0${rawVal}` : rawVal;
+  for (const opt of m[1].match(/<option\b[^>]*>/gi) || []) {
+    const val = getAttr(opt, 'value');
+    if (val === rawVal || val === norm || val === pad) return val;
+  }
+  return rawVal;
+};
 
-        const cachedLinks = cachedLinksRaw ? JSON.parse(cachedLinksRaw) : null;
-        const cachedConfig = cachedConfigRaw ? JSON.parse(cachedConfigRaw) : null;
+const serializeAspForm = (html, overrides = {}) => {
+  const params = new URLSearchParams();
+  for (const tag of html.match(/<input\b[^>]*>/gi) || []) {
+    if (/\bdisabled\b/i.test(tag)) continue;
+    const name = getAttr(tag, 'name');
+    const type = (getAttr(tag, 'type') || 'text').toLowerCase();
+    if (!name || ['submit', 'button', 'image', 'reset', 'file'].includes(type)) continue;
+    if ((type === 'checkbox' || type === 'radio') && !/\bchecked\b/i.test(tag)) continue;
+    params.set(name, getAttr(tag, 'value') ?? '');
+  }
+  for (const block of html.match(/<select\b[^>]*>[\s\S]*?<\/select>/gi) || []) {
+    const open = block.match(/<select\b[^>]*>/i)?.[0] || '';
+    if (/\bdisabled\b/i.test(open)) continue;
+    const name = getAttr(open, 'name');
+    if (!name) continue;
+    const opts = block.match(/<option\b[^>]*>/gi) || [];
+    const sel = opts.find((o) => /\bselected\b/i.test(o)) || opts[0];
+    params.set(name, sel ? getAttr(sel, 'value') ?? '' : '');
+  }
+  Object.entries(overrides).forEach(([k, v]) => k && params.set(k, v));
+  return params.toString();
+};
 
-        if (cachedLinks && active) {
-          setWebsiteLinks(cachedLinks);
-          setScraperConfig(cachedConfig || FALLBACK_CONFIG);
-        }
+const parseTableById = (html, tableId) => {
+  const m = html.match(new RegExp(`<table\\b[^>]*\\bid\\s*=\\s*["']${esc(tableId)}["'][^>]*>([\\s\\S]*?)<\\/table>`, 'i'));
+  if (!m) return [];
+  const rows = m[1].match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) || [];
+  if (rows.length < 2) return [];
+  const headers = (rows[0].match(/<th\b[^>]*>[\s\S]*?<\/th>/gi) || []).map(stripTags);
+  if (!headers.length) return [];
 
-        const [linksRes, configRes] = await Promise.all([
-          fetch(`${WEBSITE_JSON_URL}?t=${Date.now()}`),
-          fetch(REMOTE_MANIFEST_URL).catch(() => null),
-        ]);
-
-        if (!linksRes.ok) throw new Error("Failed to fetch website links");
-        const freshLinks = await linksRes.json();
-
-        let freshConfig = cachedConfig || FALLBACK_CONFIG;
-        if (configRes && configRes.ok) {
-          const manifestData = await configRes.json();
-          const activeVersion = manifestData.active_version.toString();
-          freshConfig = manifestData.versions[activeVersion].routes;
-        }
-
-        await AsyncStorage.multiSet([
-          ["@website_links_cache", JSON.stringify(freshLinks)],
-          ["@scraper_active_config", JSON.stringify(freshConfig)],
-        ]);
-
-        if (active && !cachedLinks) {
-          setWebsiteLinks(freshLinks);
-          setScraperConfig(freshConfig);
-        }
-      } catch (err) {
-        console.log("Initialization Error:", err);
-        if (active && !websiteLinks) {
-          onError?.("Failed to connect to configuration servers.");
-        }
-      }
-    };
-
-    initializeScraper();
-    return () => { active = false; };
-  }, []);
-
-  const earlyBlockScript = `
-    (function() {
-      const style = document.createElement('style');
-      style.textContent = 'img, svg, video, iframe, link[rel="stylesheet"], .header-banner { display: none !important; }';
-      (document.head || document.documentElement).appendChild(style);
-    })();
-    true;
-  `;
-
-  const generateScraperScript = (config, creds, links) => `
-    (function() {
-      const CFG = ${JSON.stringify(config)};
-      const CREDS = ${JSON.stringify(creds)};
-      const LINKS = ${JSON.stringify(links)};
-
-      const post = (type, payload) => {
-        if (window.ReactNativeWebView) {
-          window.ReactNativeWebView.postMessage(JSON.stringify({ type, payload }));
-        }
-      };
-      const log = (msg) => post('log', { message: msg });
-      const sendData = (type, data) => post(type, data);
-      const sendError = (msg) => {
-        sessionStorage.removeItem("login_attempted");
-        post('error', { message: msg });
-      };
-
-      const getText = (root, id) => {
-        const el = root.getElementById(id);
-        return el ? el.textContent.trim() : "";
-      };
-
-      const waitForElement = (id, callback, timeout = 10000) => {
-        const immediate = document.getElementById(id);
-        if (immediate) return callback(immediate);
-
-        let done = false;
-        const finish = (el) => {
-          if (done) return;
-          done = true;
-          observer.disconnect();
-          clearTimeout(timer);
-          callback(el);
-        };
-
-        const observer = new MutationObserver(() => {
-          const el = document.getElementById(id);
-          if (el) finish(el);
-        });
-        observer.observe(document.documentElement, { childList: true, subtree: true });
-
-        const timer = setTimeout(() => finish(document.getElementById(id)), timeout);
-      };
-
-      // Validates that the fetched document is an authenticated student record, NOT a login redirect or blank page
-      const parseVerifiedBasicDetails = (doc) => {
-        if (!doc || doc.getElementById(CFG.login.fields.roll_input)) return null;
-
-        const bf = CFG.basic_details.fields;
-        const enrollmentNumber = getText(doc, bf.enrollmentNumber);
-        const portalRollNo = getText(doc, bf.rollNo);
-        const portalName = getText(doc, bf.name);
-
-        if (!enrollmentNumber && !portalRollNo) return null;
-
-        return {
-          name: portalName || CREDS.name,
-          rollNo: portalRollNo || CREDS.rollNo,
-          enrollmentNumber,
-          fatherName: getText(doc, bf.fatherName),
-          course: [getText(doc, bf.courseCode), getText(doc, bf.courseName)].filter(Boolean).join(" - "),
-          year: [getText(doc, bf.part), getText(doc, bf.sem) ? "Sem " + getText(doc, bf.sem) : ""].filter(Boolean).join(" "),
-          mobile: getText(doc, bf.mobile),
-          email: getText(doc, bf.email),
-          address: getText(doc, bf.address),
-        };
-      };
-
-      const resolveOptionValue = (selectEl, rawVal) => {
-        if (!selectEl) return rawVal;
-        const normalized = parseInt(rawVal, 10).toString();
-        const padded = rawVal.length < 2 ? "0" + rawVal : rawVal;
-        for (let i = 0; i < selectEl.options.length; i++) {
-          const optVal = selectEl.options[i].value;
-          if (optVal === rawVal || optVal === normalized || optVal === padded) return optVal;
-        }
-        return rawVal;
-      };
-
-      const parseAttendanceTable = (doc, r) => {
-        const msgLabel = doc.getElementById("lblmsg");
-        if (msgLabel && msgLabel.textContent.toLowerCase().includes("no record found")) return {};
-
-        const extractedData = {};
-        const table = doc.getElementById(r.table_id);
-        if (!table) return extractedData;
-
-        const rows = Array.from(table.querySelectorAll("tr"));
-        if (rows.length < 2) return extractedData;
-        const headers = Array.from(rows[0].querySelectorAll("th")).map((th) => th.textContent.trim());
-
-        rows.slice(1).forEach((row) => {
-          const cols = row.querySelectorAll("td");
-          if (cols.length === 0) return;
-          const rowData = {};
-          headers.forEach((h, i) => { rowData[h] = cols[i]?.textContent.trim(); });
-
-          let subject = "General";
-          for (const k of Object.keys(rowData)) {
-            if (k.toUpperCase().includes("PAPER_NAME") && rowData[k] && rowData[k].trim() !== "") {
-              subject = rowData[k];
-              break;
-            }
-          }
-          if (!extractedData[subject]) extractedData[subject] = [];
-          extractedData[subject].push(rowData);
-        });
-        return extractedData;
-      };
-
-      const extractPercent = (doc, labelId, dataObj) => {
-        const lbl = doc.getElementById(labelId);
-        if (!lbl || Object.keys(dataObj).length === 0) return "0";
-        const parts = lbl.textContent.split(": ");
-        return parts.length > 1 ? parts[1].trim() : "0";
-      };
-
-      const serializeAspForm = (doc, overrideFields = {}) => {
-        const params = new URLSearchParams();
-        const form = doc.querySelector("form") || doc;
-        form.querySelectorAll("input, select, textarea").forEach((el) => {
-          if (!el.name || el.disabled) return;
-          const tag = el.tagName.toLowerCase();
-          const type = (el.type || "").toLowerCase();
-          if (tag === "input" && ["submit", "button", "image", "reset", "file"].includes(type)) return;
-          if ((type === "checkbox" || type === "radio") && !el.checked) return;
-          params.set(el.name, el.value ?? "");
-        });
-        Object.entries(overrideFields).forEach(([k, v]) => {
-          if (k) params.set(k, v);
-        });
-        return params;
-      };
-
-      const fetchAndParseDoc = async (targetUrl, options = {}) => {
-        const res = await fetch(targetUrl, { credentials: "include", ...options });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const html = await res.text();
-        return new DOMParser().parseFromString(html, "text/html");
-      };
-
-      const runFastAuthenticatedSync = async (initialDoc) => {
-        try {
-          log("Verifying student profile...");
-
-          // Step 1: Verify Basic Details FIRST before claiming login succeeded
-          const basicDoc = initialDoc || (await fetchAndParseDoc(LINKS.STUDENT_BASIC_DETAILS_URL));
-          const profile = parseVerifiedBasicDetails(basicDoc);
-
-          if (!profile) {
-            sendError("Invalid credentials. Please check your Roll No., Full Name, and Password.");
-            return;
-          }
-
-          // Confirmed authenticated session with real student record
-          post("login_success", {});
-          sendData("data_basic", profile);
-          log("Syncing attendance & faculty...");
-
-          // Step 2: Fetch Mentor, Faculty, and Attendance in parallel
-          const [mentorDoc, facultyDoc, attInitDoc] = await Promise.all([
-            fetchAndParseDoc(LINKS.STUDENT_MENTOR_DETAILS_URL),
-            fetchAndParseDoc(LINKS.STUDENT_FACULTY_DETAILS_URL),
-            fetchAndParseDoc(LINKS.STUDENT_ATTENDANCE_DETAILS_URL),
-          ]);
-
-          sendData("data_mentor", { mentor: getText(mentorDoc, CFG.mentor.fields.mentor) });
-
-          const faculty = [];
-          const fTable = facultyDoc.getElementById(CFG.faculty.table_id);
-          if (fTable) {
-            const rows = Array.from(fTable.querySelectorAll("tr"));
-            if (rows.length > 1) {
-              const headers = Array.from(rows[0].querySelectorAll("th")).map((th) => th.textContent.trim());
-              rows.slice(1).forEach((row) => {
-                const cols = row.querySelectorAll("td");
-                if (cols.length === 0) return;
-                const rowData = {};
-                headers.forEach((h, i) => { rowData[h] = cols[i]?.textContent.trim(); });
-                faculty.push(rowData);
-              });
-            }
-          }
-          sendData("data_faculty", faculty);
-
-          const r = CFG.attendance;
-          const selectEl = attInitDoc.getElementById(r.dropdown_id);
-          const searchBtn = attInitDoc.getElementById(r.search_btn_id);
-          if (!selectEl || !searchBtn) throw new Error("Attendance form controls missing");
-
-          const teOptionVal = resolveOptionValue(selectEl, r.theory_val);
-          const peOptionVal = resolveOptionValue(selectEl, r.practical_val);
-
-          const teDoc = await fetchAndParseDoc(LINKS.STUDENT_ATTENDANCE_DETAILS_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: serializeAspForm(attInitDoc, {
-              [selectEl.name]: teOptionVal,
-              [searchBtn.name]: searchBtn.value || "Search",
-            }).toString(),
-          });
-
-          const teData = parseAttendanceTable(teDoc, r);
-          const theoryPercent = extractPercent(teDoc, r.percent_label_id, teData);
-
-          const prDoc = await fetchAndParseDoc(LINKS.STUDENT_ATTENDANCE_DETAILS_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: serializeAspForm(teDoc, {
-              [selectEl.name]: peOptionVal,
-              [searchBtn.name]: searchBtn.value || "Search",
-            }).toString(),
-          });
-
-          const prData = parseAttendanceTable(prDoc, r);
-          const practicalPercent = extractPercent(prDoc, r.percent_label_id, prData);
-
-          sendData("data_attendance", {
-            practical_percentage: practicalPercent,
-            theory_percentage: theoryPercent,
-            theory: teData,
-            practical: prData,
-          });
-
-          sendData("complete", {});
-        } catch (err) {
-          sendError("Unable to fetch portal data. Please try again.");
-        }
-      };
-
-      const url = window.location.href;
-      const isLoginPage =
-        url.toLowerCase().includes(CFG.login.path_match.toLowerCase()) ||
-        Boolean(document.getElementById(CFG.login.fields.roll_input));
-
-      // --- 1. LOGIN ROUTE ---
-      if (isLoginPage) {
-        if (sessionStorage.getItem("login_attempted") === "true") {
-          sendError("Invalid Roll No., Full Name, or Password.");
-          return;
-        }
-
-        const f = CFG.login.fields;
-        waitForElement(f.roll_input, (input) => {
-          if (!input) {
-            sendError("Connection timed out. Login page not loading.");
-            return;
-          }
-
-          log("Verifying credentials...");
-          input.value = CREDS.rollNo;
-          document.getElementById(f.name_input).value = CREDS.name;
-          document.getElementById(f.pass_input).value = CREDS.passw;
-
-          const btn = document.getElementById(f.submit_btn) || document.querySelector('input[type="submit"]');
-          if (btn) {
-            sessionStorage.setItem("login_attempted", "true");
-
-            // Catch inline ASP.NET UpdatePanel error labels without full page reload
-            const msgObserver = new MutationObserver(() => {
-              const errEl = document.getElementById("lblmsg") || document.getElementById("lblerror");
-              const errText = errEl ? errEl.textContent.trim() : "";
-              if (errText && /invalid|incorrect|wrong|not found|error/i.test(errText)) {
-                msgObserver.disconnect();
-                sendError(errText);
-              }
-            });
-            msgObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
-
-            btn.click();
-            setTimeout(() => {
-              msgObserver.disconnect();
-              if (
-                window.location.href.toLowerCase().includes(CFG.login.path_match.toLowerCase()) ||
-                document.getElementById(f.roll_input)
-              ) {
-                sendError("Invalid credentials or portal not responding. Please check your details.");
-              }
-            }, 15000);
-          }
-        });
-      }
-
-      // --- 2. POST-LOGIN LANDING (BASIC DETAILS OR REDIRECT) ---
-      else if (url.includes(CFG.basic_details.path_match)) {
-        sessionStorage.removeItem("login_attempted");
-        waitForElement(CFG.basic_details.wait_for, () => {
-          runFastAuthenticatedSync(document);
-        });
-      }
-
-      else if (url.includes(CFG.redirect.path_match)) {
-        sessionStorage.removeItem("login_attempted");
-        runFastAuthenticatedSync(null);
-      }
-
-      // --- 3. ERROR / PASSWORD GENERATION PAGE ---
-      else if (url.includes("Generate_Std_Password.aspx")) {
-        sendError("Invalid credentials or portal password not generated.");
-      }
-    })();
-    true;
-  `;
-
-  const handleMessage = async (event) => {
-    try {
-      const { type, payload } = JSON.parse(event.nativeEvent.data);
-
-      if (type === "log") {
-        onProgress?.(payload.message);
-      } else if (type === "login_success") {
-        if (!loginNotifiedRef.current) {
-          loginNotifiedRef.current = true;
-          onLoginSuccess?.();
-        }
-      } else if (type === "error") {
-        if (!errorNotifiedRef.current) {
-          errorNotifiedRef.current = true;
-          pendingBatchRef.current = [];
-          console.warn("⚠️ Scraper Error:", payload.message);
-          onError?.(payload.message);
-        }
-      } else if (type === "data_basic") {
-        pendingBatchRef.current.push(["BASIC_DETAILS", JSON.stringify(payload)]);
-      } else if (type === "data_attendance") {
-        pendingBatchRef.current.push(["ATTENDANCE_DATA", JSON.stringify(payload)]);
-      } else if (type === "data_faculty") {
-        pendingBatchRef.current.push(["FACULTY_DATA", JSON.stringify(payload)]);
-      } else if (type === "data_mentor") {
-        pendingBatchRef.current.push(["MENTOR_DATA", JSON.stringify(payload)]);
-      } else if (type === "complete") {
-        pendingBatchRef.current.push(["USER_CREDENTIALS", JSON.stringify(credentials)]);
-        await AsyncStorage.multiSet(pendingBatchRef.current);
-        pendingBatchRef.current = [];
-        onFinish?.("DONE");
-      }
-    } catch (e) {
-      console.error("Parser Error:", e);
-      if (!errorNotifiedRef.current) {
-        errorNotifiedRef.current = true;
-        onError?.("Data parsing failed.");
-      }
+  return rows.slice(1).reduce((acc, row) => {
+    const cols = row.match(/<td\b[^>]*>[\s\S]*?<\/td>/gi) || [];
+    if (cols.length) {
+      const obj = {};
+      headers.forEach((h, i) => { obj[h] = stripTags(cols[i] || ''); });
+      acc.push(obj);
     }
+    return acc;
+  }, []);
+};
+
+const parseAttendanceData = (html, cfg) => {
+  if (getTextById(html, 'lblmsg').toLowerCase().includes('no record found')) return { data: {}, percent: '0' };
+  const grouped = {};
+  for (const row of parseTableById(html, cfg.table_id)) {
+    const subKey = Object.keys(row).find((k) => k.toUpperCase().includes('PAPER_NAME') && row[k]);
+    const subject = subKey ? row[subKey] : 'General';
+    (grouped[subject] ||= []).push(row);
+  }
+  const rawPct = getTextById(html, cfg.percent_label_id);
+  const percent = rawPct && Object.keys(grouped).length ? rawPct.split(':')[1]?.trim() || '0' : '0';
+  return { data: grouped, percent };
+};
+
+const fetchHtml = async (url, options = {}) => {
+  const res = await fetch(url, {
+    credentials: 'include',
+    headers: { 'User-Agent': MOBILE_UA, ...(options.headers || {}) },
+    ...options,
+  });
+  if (!res.ok) throw new Error(`Portal returned HTTP ${res.status}`);
+  return { html: await res.text(), finalUrl: res.url || url };
+};
+
+const syncNoticesInBackground = () => fetchArsdNotices().catch(() => {});
+
+const loadLinksAndConfig = async () => {
+  const [[, cachedLinks], [, cachedConfig]] = await AsyncStorage.multiGet(['@website_links_cache', '@scraper_active_config']);
+  let links = cachedLinks ? JSON.parse(cachedLinks) : null;
+  let config = cachedConfig ? JSON.parse(cachedConfig) : FALLBACK_CONFIG;
+
+  const refresh = Promise.all([
+    fetch(`${WEBSITE_JSON_URL}?t=${Date.now()}`).then((r) => (r.ok ? r.json() : null)),
+    fetch(REMOTE_MANIFEST_URL).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ])
+    .then(async ([freshLinks, manifest]) => {
+      const batch = [];
+      if (freshLinks) {
+        links = freshLinks;
+        batch.push(['@website_links_cache', JSON.stringify(freshLinks)]);
+      }
+      const routes = manifest?.versions?.[String(manifest?.active_version)]?.routes;
+      if (routes) {
+        config = routes;
+        batch.push(['@scraper_active_config', JSON.stringify(routes)]);
+      }
+      if (batch.length) await AsyncStorage.multiSet(batch);
+    })
+    .catch(() => {});
+
+  if (!links) await refresh;
+  if (!links?.STUDENT_PORTAL_URL) throw new Error('Unable to load portal configuration.');
+  return { links, config };
+};
+
+export async function syncArsdPortal({ credentials, onProgress, onLoginSuccess }) {
+  syncNoticesInBackground();
+  onProgress?.('Connecting to ARSD Portal...');
+  const { links, config } = await loadLinksAndConfig();
+
+  const { html: loginHtml, finalUrl: loginPostUrl } = await fetchHtml(links.STUDENT_PORTAL_URL);
+  const f = config.login.fields;
+  const rollCtrl = getControlMeta(loginHtml, f.roll_input);
+  const nameCtrl = getControlMeta(loginHtml, f.name_input);
+  const passCtrl = getControlMeta(loginHtml, f.pass_input);
+  const btnCtrl = getControlMeta(loginHtml, f.submit_btn);
+
+  onProgress?.('Verifying credentials...');
+  const { html: postHtml, finalUrl: afterUrl } = await fetchHtml(loginPostUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: serializeAspForm(loginHtml, {
+      [rollCtrl.name]: credentials.rollNo.trim(),
+      [nameCtrl.name]: credentials.name.trim(),
+      [passCtrl.name]: credentials.passw,
+      [btnCtrl.name]: btnCtrl.value || 'Search',
+    }),
+  });
+
+  if (afterUrl.includes('Generate_Std_Password.aspx') || new RegExp(`id\\s*=\\s*["']${esc(f.roll_input)}["']`, 'i').test(postHtml)) {
+    throw new Error(getTextById(postHtml, 'lblmsg') || getTextById(postHtml, 'lblerror') || 'Invalid Roll No., Full Name, or Password.');
+  }
+
+  const basicHtml = afterUrl.includes(config.basic_details.path_match)
+    ? postHtml
+    : (await fetchHtml(links.STUDENT_BASIC_DETAILS_URL)).html;
+
+  const bf = config.basic_details.fields;
+  const enrollmentNumber = getTextById(basicHtml, bf.enrollmentNumber);
+  const portalRollNo = getTextById(basicHtml, bf.rollNo);
+  if (!enrollmentNumber && !portalRollNo) {
+    throw new Error('Invalid credentials or session expired. Please verify your details.');
+  }
+
+  onLoginSuccess?.();
+  onProgress?.('Syncing attendance & faculty...');
+
+  const basicProfile = {
+    name: getTextById(basicHtml, bf.name) || credentials.name.trim(),
+    rollNo: portalRollNo || credentials.rollNo.trim(),
+    enrollmentNumber,
+    fatherName: getTextById(basicHtml, bf.fatherName),
+    course: [getTextById(basicHtml, bf.courseCode), getTextById(basicHtml, bf.courseName)].filter(Boolean).join(' - '),
+    year: [getTextById(basicHtml, bf.part), getTextById(basicHtml, bf.sem) ? `Sem ${getTextById(basicHtml, bf.sem)}` : ''].filter(Boolean).join(' '),
+    mobile: getTextById(basicHtml, bf.mobile),
+    email: getTextById(basicHtml, bf.email),
+    address: getTextById(basicHtml, bf.address),
   };
 
-  if (!websiteLinks || !scraperConfig) return null;
+  const [{ html: mentorHtml }, { html: facultyHtml }, { html: attInitHtml }] = await Promise.all([
+    fetchHtml(links.STUDENT_MENTOR_DETAILS_URL),
+    fetchHtml(links.STUDENT_FACULTY_DETAILS_URL),
+    fetchHtml(links.STUDENT_ATTENDANCE_DETAILS_URL),
+  ]);
 
-  return (
-    <View style={styles.hiddenContainer}>
-      <WebView
-        ref={webViewRef}
-        source={{ uri: websiteLinks.STUDENT_PORTAL_URL }}
-        injectedJavaScriptBeforeContentLoaded={earlyBlockScript}
-        injectedJavaScript={generateScraperScript(scraperConfig, credentials, websiteLinks)}
-        mixedContentMode="always"
-        javaScriptEnabled={true}
-        domStorageEnabled={true}
-        loadsImagesAutomatically={false}
-        blockNetworkImage={true}
-        cacheEnabled={true}
-        builtInZoomControls={false}
-        displayZoomControls={false}
-        onMessage={handleMessage}
-        onError={(e) => {
-          if (!errorNotifiedRef.current) {
-            errorNotifiedRef.current = true;
-            onError?.("Network Error: " + e.nativeEvent.description);
-          }
-        }}
-        userAgent="Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.141 Mobile Safari/537.36"
-      />
-    </View>
-  );
-};
+  const attCfg = config.attendance;
+  const ddCtrl = getControlMeta(attInitHtml, attCfg.dropdown_id);
+  const searchCtrl = getControlMeta(attInitHtml, attCfg.search_btn_id);
+  const teVal = resolveSelectOption(attInitHtml, attCfg.dropdown_id, attCfg.theory_val);
+  const peVal = resolveSelectOption(attInitHtml, attCfg.dropdown_id, attCfg.practical_val);
 
-const styles = StyleSheet.create({
-  hiddenContainer: { height: 0, width: 0, opacity: 0, position: "absolute" },
-});
+  const { html: teHtml } = await fetchHtml(links.STUDENT_ATTENDANCE_DETAILS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: serializeAspForm(attInitHtml, { [ddCtrl.name]: teVal, [searchCtrl.name]: searchCtrl.value || 'Search' }),
+  });
+  const teParsed = parseAttendanceData(teHtml, attCfg);
 
-export default ArsdScraper;
+  const { html: prHtml } = await fetchHtml(links.STUDENT_ATTENDANCE_DETAILS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: serializeAspForm(teHtml, { [ddCtrl.name]: peVal, [searchCtrl.name]: searchCtrl.value || 'Search' }),
+  });
+  const prParsed = parseAttendanceData(prHtml, attCfg);
+
+  const mentorData = { mentor: getTextById(mentorHtml, config.mentor.fields.mentor) };
+  const facultyData = parseTableById(facultyHtml, config.faculty.table_id);
+  const attendancePayload = {
+    practical_percentage: prParsed.percent,
+    theory_percentage: teParsed.percent,
+    theory: teParsed.data,
+    practical: prParsed.data,
+  };
+
+  await AsyncStorage.multiSet([
+    ['BASIC_DETAILS', JSON.stringify(basicProfile)],
+    ['MENTOR_DATA', JSON.stringify(mentorData)],
+    ['FACULTY_DATA', JSON.stringify(facultyData)],
+    ['ATTENDANCE_DATA', JSON.stringify(attendancePayload)],
+    ['USER_CREDENTIALS', JSON.stringify({ name: credentials.name.trim(), rollNo: credentials.rollNo.trim(), passw: credentials.passw })],
+  ]);
+
+  return { basicProfile, mentorData, facultyData, attendancePayload };
+}
+
+export async function fetchArsdNotices({ signal } = {}) {
+  const { html } = await fetchHtml(NOTICES_URL, { signal });
+  const cards = html.split(/class=["'][^"']*announcement-item-card[^"']*["']/i).slice(1);
+  const prevYear = String(new Date().getFullYear() - 1);
+  const seen = new Set();
+  const notices = [];
+
+  for (const card of cards) {
+    const link =
+      card.match(/<a[^>]*class=["'][^"']*announcement-main-title[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i) ||
+      card.match(/<a[^>]*href=["']([^"']+)["'][^>]*class=["'][^"']*announcement-main-title[^"']*["'][^>]*>([\s\S]*?)<\/a>/i);
+    if (!link) continue;
+
+    const title = stripTags(link[2]);
+    const day = stripTags((card.match(/class=["'][^"']*day-text[^"']*["'][^>]*>([\s\S]*?)<\//i) || [])[1]);
+    const monthYear = stripTags((card.match(/class=["'][^"']*month-year-text[^"']*["'][^>]*>([\s\S]*?)<\//i) || [])[1]);
+    const date = `${day} ${monthYear}`.trim();
+
+    if (date && date.includes(prevYear)) break;
+    if (!title || !link[1] || seen.has(title)) continue;
+
+    seen.add(title);
+    const href = link[1].trim();
+    const url = href.startsWith('http') ? href : new URL(href, NOTICES_URL).toString();
+    notices.push({ id: title, title, url, date: date || 'New' });
+  }
+
+  if (notices.length > 0) {
+    await AsyncStorage.setItem('SAVED_NOTICES', JSON.stringify(notices.slice(0, 10)));
+  }
+
+  return notices;
+}

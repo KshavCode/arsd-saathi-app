@@ -4,7 +4,7 @@ import TermsModal from '@/components/TermsModal';
 import EmailModal from '@/components/EmailModal';
 import { CREDITS_JSON_URL, DEV_MESSAGE_URL, FOOTER_JSON_URL, GENERATE_PASSWORD_URL, HELP_EMAIL, PRIVACY_URL, TERMS_URL } from '@/constants/links';
 import { useTheme } from '@/hooks/useTheme';
-import ArsdScraper from '@/services/ArsdScraper';
+import { syncArsdPortal } from '@/services/ArsdScraper';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
@@ -122,18 +122,31 @@ export default function Login({ navigation }) {
       return;
     }
 
-    loginHandledRef.current = false;
     setProgressMsg('Connecting to ARSD Portal...');
     setIsVerifying(true);
     AccessibilityInfo.announceForAccessibility('Connecting to ARSD Portal');
+    try {
+      await syncArsdPortal({
+        credentials: { name: fullName.trim(), rollNo: roll.trim(), passw },
+        onProgress: setProgressMsg,
+        onLoginSuccess: () => setProgressMsg('Login verified! Syncing data...'),
+      });
 
-    if (verificationTimeoutRef.current) clearTimeout(verificationTimeoutRef.current);
-    verificationTimeoutRef.current = setTimeout(() => {
-      if (!loginHandledRef.current) {
-        setIsVerifying(false);
-        Alert.alert('Connection Timeout', 'The portal is taking too long to respond. Please check your internet connection or try again.');
-      }
-    }, 25000);
+      const now = Date.now().toString();
+      await AsyncStorage.multiSet([
+        ['LOGIN_TIMESTAMP', now],
+        ['DATA_TIMESTAMP', now],
+      ]);
+
+      setIsVerifying(false);
+      navigation.reset({ index: 0, routes: [{ name: 'Home', params: { requiresSync: false } }] });
+    } catch (err) {
+      setIsVerifying(false);
+      Alert.alert(
+        'Login Failed',
+        err?.message || 'Invalid credentials or portal is currently down. Please double-check your Roll No, Full Name, and Password.'
+      );
+    }
   };
 
   const handleLoginVerified = () => {
@@ -155,23 +168,7 @@ export default function Login({ navigation }) {
     navigation.reset({ index: 0, routes: [{ name: 'Home', params: { requiresSync: false } }] });
   };
 
-  const handleLoginError = (errorMsg) => {
-    if (loginHandledRef.current) return;
-    loginHandledRef.current = true;
-    if (verificationTimeoutRef.current) clearTimeout(verificationTimeoutRef.current);
 
-    setIsVerifying(false);
-    Alert.alert(
-      'Login Failed',
-      errorMsg || 'Invalid credentials or portal is currently down. Please double-check your Roll No, Full Name, and Password.'
-    );
-  };
-
-  useEffect(() => {
-    return () => {
-      if (verificationTimeoutRef.current) clearTimeout(verificationTimeoutRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
@@ -426,15 +423,6 @@ export default function Login({ navigation }) {
                 </TouchableOpacity>
               )}
 
-              {isVerifying && (
-                <ArsdScraper
-                  credentials={{ name: fullName.trim(), rollNo: roll.trim(), passw: passw }}
-                  onProgress={setProgressMsg}
-                  onLoginSuccess={handleLoginVerified}
-                  onFinish={handleSyncComplete}
-                  onError={handleLoginError}
-                />
-              )}
             </View>
 
             {/* Unified 3-Item Quick-Access Dock (No Login Required) */}
