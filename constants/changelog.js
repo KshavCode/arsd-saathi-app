@@ -29,7 +29,7 @@ export const UPDATES_DATA = {
   fixes: [
     {
       title: "Data Fetching Speed",
-      desc: "Optimized the speed for the new layout: 26.4s -> 4.2s"
+      desc: "Optimized the speed for the new layout: 26.4s -> 4.2s (-84%)"
     },
     {
       title: "Upgraded App Framework",
