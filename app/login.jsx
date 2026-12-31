@@ -136,23 +136,23 @@ export default function Login({ navigation }) {
     }, 25000);
   };
 
-  const handleLoginSuccess = async () => {
+  const handleLoginVerified = () => {
+    setProgressMsg('Login verified! Syncing data...');
+  };
+
+  const handleSyncComplete = async () => {
     if (loginHandledRef.current) return;
     loginHandledRef.current = true;
     if (verificationTimeoutRef.current) clearTimeout(verificationTimeoutRef.current);
 
-    setProgressMsg('Login Verified! Opening Dashboard...');
     const now = Date.now().toString();
-    const credentials = { name: fullName.trim(), rollNo: roll.trim(), passw: passw };
-
     await AsyncStorage.multiSet([
-      ['USER_CREDENTIALS', JSON.stringify(credentials)],
       ['LOGIN_TIMESTAMP', now],
       ['DATA_TIMESTAMP', now],
     ]);
 
     setIsVerifying(false);
-    navigation.reset({ index: 0, routes: [{ name: 'Home', params: { requiresSync: true } }] });
+    navigation.reset({ index: 0, routes: [{ name: 'Home', params: { requiresSync: false } }] });
   };
 
   const handleLoginError = (errorMsg) => {
@@ -430,8 +430,8 @@ export default function Login({ navigation }) {
                 <ArsdScraper
                   credentials={{ name: fullName.trim(), rollNo: roll.trim(), passw: passw }}
                   onProgress={setProgressMsg}
-                  onLoginSuccess={handleLoginSuccess}
-                  onFinish={handleLoginSuccess}
+                  onLoginSuccess={handleLoginVerified}
+                  onFinish={handleSyncComplete}
                   onError={handleLoginError}
                 />
               )}
