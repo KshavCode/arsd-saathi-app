@@ -17,13 +17,13 @@ It utilizes a secure, client-side scraping architecture to fetch data directly f
 
 ## 🚀 Features
 
-- **Real-time Sync:** Fetches your latest attendance and details directly from the college portal.
+- **Real-time Sync:** Fetches your latest attendance and details directly from the college portal in ~2 seconds.
 - **Privacy First:** Your credentials are stored **locally** on your device using `AsyncStorage`. No external database or server stores your credentials.
 - **Offline Access:** Internet connection is only required for syncing!
 - **Modern UI:** A clean, responsive and inclusive interface built with `React Native`, helping students navigate to different features in minimal number of interactions.
 - **Timetable Sharing:** Create a customizable and shareable timetable via QR. Ability to add labels to the timetable as well!
 - **Attendance Planner:** Stay above 67% of attendance and flexibly plan your trips, holidays and more!
-- **Color Themes Support:** Lets you switch between 16 different theme presets, both dark and light mode included!
+- **Color Themes Support:** Lets you switch between different theme presets, both dark and light mode included!
 - **Built by Students:** All the features are added according to the student needs!
 - **Independent Infrastructure:** This app is the personal project of a student in ARSD, hence transparency is given the utmost importance to build trust and reliability.
 
@@ -51,7 +51,7 @@ Currently not available for iOS devices (but would be added soon!)
 
 ### RECOMMENDED
 
-- **Android OS** - Android 12.0 or higher
+- **Android OS** - Android 11.0 or higher
 - **RAM** - 4 GB
 - **Processor** - Octa-core 2.0 GHz+ (64-bit)
 - **Internet** 4G / 5G
@@ -103,7 +103,7 @@ The app is currently available as a direct APK download for Android devices.
 
 **Have questions or found a bug?**
 
-- **Email:** [arsdsaathi.help@gmail.com](mailto:arsdsaathi.help@gmail.com)
+- **Email:** [arsdsaathiofficial@arsd.du.ac.in](mailto:arsdsaathiofficial@arsd.du.ac.in)
 - **Issues:** Please report any bugs or feature requests on the [GitHub Issues](https://github.com/KshavCode/arsd-saathi-app/issues) page.
 
 ---
