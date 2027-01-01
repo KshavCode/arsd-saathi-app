@@ -1,83 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Animatable from 'react-native-animatable';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
+import Toast from 'react-native-toast-message';
 import Header from '@/components/Header';
 import OfflineBanner from '@/components/NoInternet';
 import { useTheme } from '@/hooks/useTheme';
+import * as Clipboard from 'expo-clipboard'
+
 
 // Helper
 const titleCase = (str) => str ? str.toLowerCase().replace(/\b\w/g, s => s.toUpperCase()) : '';
-
-// Detail Row Component
-const DetailRow = ({ label, value, icon, theme, isLast, delay }) => (
-  <Animatable.View
-    style={[styles.detailRow, !isLast && { borderBottomColor: theme.background, borderBottomWidth: 1 }]}
-    accessible={true}
-    accessibilityRole="text"
-    accessibilityLabel={`${label}: ${value || "Not available"}`}
-    animation="zoomIn"
-    duration={500}
-    delay={delay}
-    useNativeDriver
-  >
-    <View style={[styles.iconBox, { backgroundColor: theme.background + '70' }]} importantForAccessibility="no-hide-descendants">
-      <Ionicons name={icon} size={20} color={theme.primary} />
-    </View>
-    <View style={styles.detailTextContainer} importantForAccessibility="no-hide-descendants">
-      <Text style={[styles.detailLabel, { color: theme.secondary }]}>{label}</Text>
-      <Text style={[styles.detailValue, { color: theme.text }]}>{value || "N/A"}</Text>
-    </View>
-  </Animatable.View>
-);
-
-// Faculty Card Component
-const FacultyCard = ({ data, theme, delay }) => {
-  const facultyName = data.FAC_NAME || "Unknown Faculty";
-  const paperName = data.PAPER_NAME || data.Subject || "N/A";
-  const section = data["PAPER SECTION"] || data["Section"];
-  const accessibilityString = `Faculty Name: ${facultyName}. Teaching Subject: ${paperName}. ${section ? `Section: ${section}.` : 'N/A'}`;
-  
-  return (
-    <Animatable.View 
-      style={[styles.facultyCard, { backgroundColor: theme.card, borderColor: theme.primary + '40' }]}
-      accessible={true}
-      accessibilityRole="text"
-      accessibilityLabel={accessibilityString}
-      animation='fadeInLeft'
-      delay={delay}
-      duration={500}
-      useNativeDriver
-    >
-      <View style={styles.cardHeader} importantForAccessibility="no-hide-descendants">
-        <View style={styles.headerTextCtx}>
-          <Text style={[styles.teacherName, { color: theme.text }]}>{titleCase(facultyName)}</Text>
-          <Text style={[styles.teacherCode, { color: theme.secondary }]}>{data.FAC_CODE ? `Faculty Code: ${data.FAC_CODE}` : "No Code"}</Text>
-        </View>
-      </View>
-      <View style={[styles.divider, { backgroundColor: theme.borderColor }]} />
-      <View style={styles.cardBody} importantForAccessibility="no-hide-descendants">
-        <Text style={[styles.label, { color: theme.secondary }]}>Teaching Subject</Text>
-        <Text style={[styles.paperName, { color: theme.text }]}>{paperName}</Text>
-        <View style={styles.badgesRow}>
-          <View style={[styles.badge, { backgroundColor: theme.background+'70' }]}>
-            <Ionicons name="document-text-outline" size={12} color={theme.primary} style={{ marginRight: 4 }} />
-            <Text style={[styles.badgeText, { color: theme.primary }]}>{data["Paper Code"] || data.PAPER_ID || "No ID"}</Text>
-          </View>
-          {section && (
-            <View style={[styles.badge, { backgroundColor: theme.background+'70' }]}>
-              <Ionicons name="people-outline" size={12} color={theme.primary} style={{ marginRight: 4 }} />
-              <Text style={[styles.badgeText, { color: theme.primary }]}>Sec: {section}</Text>
-            </View>
-          )}
-        </View>
-      </View>
-    </Animatable.View>
-  );
-};
 
 // Main Screen
 export default function AttendanceScreen({ navigation }) {
@@ -111,6 +46,34 @@ export default function AttendanceScreen({ navigation }) {
 }
 
 // Basic Details Tab
+function CopyIconButton({ onPress, size, color, successColor }) {
+  const [copied, setCopied] = useState(false);
+  const timeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
+  const handlePress = async () => {
+    await onPress();
+    setCopied(true);
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    timeoutRef.current = setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <TouchableOpacity onPress={handlePress} style={styles.copyButton}>
+      <Ionicons
+        name={copied ? 'checkmark-outline' : 'copy-outline'}
+        size={size}
+        color={copied ? successColor : color}
+      />
+    </TouchableOpacity>
+  );
+}
+
 function BasicView() {
   const {theme} = useTheme();
   const [profileData, setProfileData] = useState(null);
@@ -137,6 +100,8 @@ function BasicView() {
     loadData();
   }, []);
 
+
+
   const displayFields = [
     { key: 'name', label: 'Student Name', icon: 'person' },
     { key: 'rollNo', label: 'College Roll No.', icon: 'id-card' },
@@ -148,6 +113,36 @@ function BasicView() {
     { key: 'mobile', label: 'Mobile Number', icon: 'call' },
     { key: 'address', label: 'Permanent Address', icon: 'location' },
   ];
+
+  const handleCopy = async (value) => {
+    await Clipboard.setStringAsync(value);
+    Toast.show({position: 'top', topOffset:50, type:'success', text1:'Copied To Clipboard!', text2: 'The text has been copied to clipboard!', props: {borderColor: theme.success, bg: theme.card, text1Color: theme.success, text2Color: theme.secondary}});
+  }
+
+  // Detail Row Component
+  const DetailRow = ({ label, value, icon, isLast, delay }) => (
+    <Animatable.View
+      style={[styles.detailRow, !isLast && { borderBottomColor: theme.background, borderBottomWidth: 1 }]}
+      accessible={true}
+      accessibilityRole="text"
+      accessibilityLabel={`${label}: ${value || "Not available"}`}
+      animation="zoomIn"
+      duration={500}
+      delay={delay}
+      useNativeDriver
+    >
+      <View style={[styles.iconBox, { backgroundColor: theme.background + '70' }]} importantForAccessibility="no-hide-descendants">
+        <Ionicons name={icon} size={20} color={theme.primary} />
+      </View>
+      <View style={styles.detailTextContainer} importantForAccessibility="no-hide-descendants">
+        <Text style={[styles.detailLabel, { color: theme.secondary }]}>{label}</Text>
+        <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }} >
+          <Text style={[styles.detailValue, { color: theme.text }]}>{value || "N/A"}</Text>
+          <CopyIconButton onPress={() => handleCopy(value)} size={15} color={theme.secondary} successColor={theme.success} />
+        </View>
+      </View>
+    </Animatable.View>
+  );
 
   return (
     <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
@@ -200,6 +195,60 @@ function FacultyView() {
     loadData();
   }, []);
 
+  const handleCopy = async (name, fac_code, subject, sub_code, sec) => {
+    const str = `${name} - ${fac_code}\n${subject} - ${sub_code}\nSection ${sec}`
+    await Clipboard.setStringAsync(str);
+    Toast.show({position: 'top', topOffset:50, type:'success', text1:'Copied To Clipboard!', text2: 'The text has been copied to clipboard!', props: {borderColor: theme.success, bg: theme.card, text1Color: theme.success, text2Color: theme.secondary}});
+  }
+
+  // Faculty Card Component
+  const FacultyCard = ({ data, theme, delay }) => {
+    const facultyName = data.FAC_NAME || "Unknown Faculty";
+    const paperName = data.PAPER_NAME || data.Subject || "N/A";
+    const section = data["PAPER SECTION"] || data["Section"];
+    const accessibilityString = `Faculty Name: ${facultyName}. Teaching Subject: ${paperName}. ${section ? `Section: ${section}.` : 'N/A'}`;
+
+    return (
+      <Animatable.View
+        style={[styles.facultyCard, { backgroundColor: theme.card, borderColor: theme.primary + '40' }]}
+        accessible={true}
+        accessibilityRole="text"
+        accessibilityLabel={accessibilityString}
+        animation='fadeInLeft'
+        delay={delay}
+        duration={500}
+        useNativeDriver
+      >
+        <View style={styles.cardHeader} importantForAccessibility="no-hide-descendants">
+          <View style={styles.headerTextCtx}>
+            <View style={{flexDirection:'row', alignItems:'center', justifyContent:'space-between'}}>
+              <Text style={[styles.teacherName, { color: theme.text }]}>{titleCase(facultyName)}</Text>
+              <CopyIconButton onPress={() => handleCopy(titleCase(facultyName), data.FAC_CODE, paperName, data.PAPER_ID, section)} size={20} color={theme.text} successColor={theme.success} />
+            </View>
+            <Text style={[styles.teacherCode, { color: theme.secondary }]}>{data.FAC_CODE ? `Faculty Code: ${data.FAC_CODE}` : "No Code"}</Text>
+          </View>
+        </View>
+        <View style={[styles.divider, { backgroundColor: theme.borderColor }]} />
+        <View style={styles.cardBody} importantForAccessibility="no-hide-descendants">
+          <Text style={[styles.label, { color: theme.secondary }]}>Teaching Subject</Text>
+          <Text style={[styles.paperName, { color: theme.text }]}>{paperName}</Text>
+          <View style={styles.badgesRow}>
+            <View style={[styles.badge, { backgroundColor: theme.background+'70' }]}>
+              <Ionicons name="document-text-outline" size={12} color={theme.primary} style={{ marginRight: 4 }} />
+              <Text style={[styles.badgeText, { color: theme.primary }]}>{data["Paper Code"] || data.PAPER_ID || "No ID"}</Text>
+            </View>
+            {section && (
+              <View style={[styles.badge, { backgroundColor: theme.background+'70' }]}>
+                <Ionicons name="people-outline" size={12} color={theme.primary} style={{ marginRight: 4 }} />
+                <Text style={[styles.badgeText, { color: theme.primary }]}>Sec: {section}</Text>
+              </View>
+            )}
+          </View>
+        </View>
+      </Animatable.View>
+    );
+  };
+
   return (
     <>
       {loading ? (
@@ -210,7 +259,7 @@ function FacultyView() {
           <Text style={{ color: theme.secondary }} importantForAccessibility="no">No faculty details found.</Text>
         </View>
       ) : (
-        <FlatList 
+        <FlatList
           data={facultyList}
           keyExtractor={(item, index) => index.toString()}
           renderItem={({ index, item }) => <FacultyCard data={item} theme={theme} delay={index*150}/>}
@@ -232,13 +281,14 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 14, fontWeight: '700' },
   detailRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, paddingHorizontal: 16 },
   iconBox: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 16 },
-  detailTextContainer: { flex: 1 },
+  detailTextContainer: { flex: 1, minWidth: 0 },
   detailLabel: { fontSize: 11, fontWeight: '700', marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5, opacity: 0.8 },
-  detailValue: { fontSize: 15, fontWeight: '500', flexWrap: 'wrap' },
+  detailValue: { flex: 1, minWidth: 0, flexShrink: 1, fontSize: 15, fontWeight: '500', flexWrap: 'wrap' },
+  copyButton: { width: 32, height: 32, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   facultyCard: { borderWidth: 1, borderRadius: 16, marginBottom: 16, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 6, elevation: 2, overflow: 'hidden'},
   cardHeader: { flexDirection: 'row', alignItems: 'center', padding: 16},
   headerTextCtx: {flex: 1},
-  teacherName: { fontSize: 16, fontWeight: '700', marginBottom: 4},
+  teacherName: { flex: 1, minWidth: 0, flexShrink: 1, fontSize: 16, fontWeight: '700', marginBottom: 4},
   teacherCode: {fontSize: 12,fontWeight: '500'},
   divider: { height: 1, width: '100%'},
   cardBody: { padding: 16, paddingTop: 14},

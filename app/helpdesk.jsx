@@ -1,11 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { ScrollView, StyleSheet, Text, View, TouchableOpacity, Linking, Alert, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import Header from '@/components/Header';
-import { useTheme } from '@/hooks/useTheme';
-import { helpdesk_list } from '@/constants/helpdesk_list';
 import OfflineBanner from '@/components/NoInternet';
+import { helpdesk_list } from '@/constants/helpdesk_list';
+import { toastConfig } from '@/constants/toastConfig';
+import { useTheme } from '@/hooks/useTheme';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Clipboard from 'expo-clipboard';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
 
 export default function HelpdeskTab({ navigation }) {
   const { theme } = useTheme();
@@ -26,12 +29,15 @@ export default function HelpdeskTab({ navigation }) {
     fetchData();
   }, []);
 
-  const handleCall = (phoneNumber) => {
+  const handleCall = async (phoneNumber) => {
     const url = `tel:${phoneNumber}`;
     Linking.canOpenURL(url)
-      .then((supported) => {
+      .then(async (supported) => {
         if (supported) Linking.openURL(url);
-        else Alert.alert("Error", "Your device does not support calling.");
+        else {
+          await Clipboard.setStringAsync(phoneNumber);
+          Toast.show({position: 'top', topOffset:50, type:'success', text1:'Copied To Clipboard!', text2: 'The phone number has been copied.', props: {borderColor: theme.success, bg: theme.card, text1Color: theme.success, text2Color: theme.secondary}});
+        }
       })
       .catch((err) => console.error('An error occurred', err));
   };
@@ -39,7 +45,7 @@ export default function HelpdeskTab({ navigation }) {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <Header screenName={"HELPDESK"} navigation={navigation} />
-      
+
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {loading ? (
           <ActivityIndicator size="small" color={theme.primary} style={{ marginTop: 20 }} accessibilityRole="progressbar" accessibilityLabel="Loading helpdesk contacts" />
@@ -50,9 +56,9 @@ export default function HelpdeskTab({ navigation }) {
               return (
                 <View key={index} style={styles.rowWrapper} accessibilityRole="listitem">
                   <View style={styles.row}>
-                    
+
                     {/* Text Info Group */}
-                    <View 
+                    <View
                       style={styles.infoContainer}
                       accessible={true}
                       accessibilityRole="text"
@@ -63,9 +69,9 @@ export default function HelpdeskTab({ navigation }) {
                       </View>
                       <Text style={[styles.inchargeText, { color: theme.text }]} numberOfLines={1} importantForAccessibility="no-hide-descendants">{item.incharge}</Text>
                     </View>
-                    
+
                     {/* Call Button */}
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={[styles.callButton, {backgroundColor: theme.success}]}
                       onPress={() => handleCall(item.phone)}
                       activeOpacity={0.7}
@@ -74,9 +80,9 @@ export default function HelpdeskTab({ navigation }) {
                       accessibilityHint={`Dials ${item.phone}`}
                     >
                       <Ionicons name="call" size={18} color={theme.background} importantForAccessibility="no" />
-                    </TouchableOpacity>  
+                    </TouchableOpacity>
                   </View>
-                  
+
                   {!isLastItem && <View style={[styles.divider, { backgroundColor: theme.border || '#E5E5EA' }]} />}
                 </View>
               );
@@ -84,6 +90,7 @@ export default function HelpdeskTab({ navigation }) {
           </View>
         )}
       </ScrollView>
+      <Toast config={toastConfig} />
       <OfflineBanner />
     </SafeAreaView>
   );

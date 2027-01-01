@@ -16,6 +16,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import Header from '@/components/Header';
 import OfflineBanner from '@/components/NoInternet';
+import AttendanceSummaryCard from '@/components/AttendanceSummaryCard';
+import SubjectAttendanceCard from '@/components/SubjectAttendanceCard';
+import { getAttendanceStats } from '@/utils/attendanceStats';
 import { useTheme } from '@/hooks/useTheme';
 
 // ==========================================
@@ -31,6 +34,7 @@ export default function AttendanceScreen({ navigation }) {
   const [selectedSubject, setSelectedSubject] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
   const [loading, setLoading] = useState(true);
+  const attendanceStats = useMemo(() => getAttendanceStats(fullData), [fullData]);
 
   // Fetch data ONCE for the entire screen
   useEffect(() => {
@@ -102,75 +106,77 @@ export default function AttendanceScreen({ navigation }) {
         ))}
       </View>
 
-      {/* 2. COMMON SUBJECT SELECTOR */}
-      <View style={styles.controlsRow}>
-        <Text style={[styles.selectLabel, { color: theme.secondary }]} nativeID="subject-label">Select Subject:</Text>
-        <TouchableOpacity 
-          style={[styles.dropdown, { backgroundColor: theme.card, borderColor: theme.secondary }]} 
-          onPress={() => setShowDropdown(true)} 
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabelledBy="subject-label"
-          accessibilityValue={{ text: selectedSubject || "No subjects available" }}
-          accessibilityHint="Opens subject selection menu"
-          accessibilityState={{ expanded: showDropdown }}
-        >
-          <Text style={[styles.dropdownText, { color: theme.text }]} numberOfLines={1} importantForAccessibility="no">
-            {selectedSubject || "No subjects available"}
-          </Text>
-          <Ionicons name={'chevron-down'} size={18} color={theme.secondary} importantForAccessibility="no" />
-        </TouchableOpacity>
-        
-        <Modal visible={showDropdown} transparent={true} animationType="fade" onRequestClose={() => setShowDropdown(false)}>
-          <TouchableOpacity 
-            style={styles.modalBackdrop} 
-            activeOpacity={1} 
-            onPressOut={() => setShowDropdown(false)}
+      {/* Subject selection is only needed for the evaluator. */}
+      {activeTab === 'evaluator' && (
+        <View style={styles.controlsRow}>
+          <Text style={[styles.selectLabel, { color: theme.secondary }]} nativeID="subject-label">Select Subject:</Text>
+          <TouchableOpacity
+            style={[styles.dropdown, { backgroundColor: theme.card, borderColor: theme.secondary }]}
+            onPress={() => setShowDropdown(true)}
+            activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel="Close subject selection menu"
+            accessibilityLabelledBy="subject-label"
+            accessibilityValue={{ text: selectedSubject || 'No subjects available' }}
+            accessibilityHint="Opens subject selection menu"
+            accessibilityState={{ expanded: showDropdown }}
           >
-            <View 
-              style={[styles.modalListContainer, { backgroundColor: theme.background, borderColor: theme.secondary }]}
-              onStartShouldSetResponder={() => true} // Prevent touch bleed to backdrop
-            >
-              <Text 
-                style={[styles.modalListHeader, { color: theme.text, backgroundColor: theme.iconBg, borderColor: theme.primary }]}
-                accessibilityRole="header"
-              >
-                Select a Subject
-              </Text>
-              <ScrollView style={{ maxHeight: 350 }}>
-                {subjects.map((sub) => (
-                  <TouchableOpacity 
-                    key={sub} 
-                    style={[styles.dropdownItem, { borderBottomColor: theme.secondary }]} 
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      setSelectedSubject(sub);
-                      setShowDropdown(false);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: selectedSubject === sub }}
-                    accessibilityLabel={sub}
-                  >
-                    <Text 
-                      style={[styles.dropdownItemText, { color: theme.secondary }, selectedSubject === sub && { color: theme.primary, fontWeight: '700' }]}
-                      importantForAccessibility="no"
-                    >
-                      {sub}
-                    </Text>
-                    {selectedSubject === sub && <Ionicons name="checkmark" size={16} color={theme.primary} importantForAccessibility="no" />}
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
+            <Text style={[styles.dropdownText, { color: theme.text }]} numberOfLines={1} importantForAccessibility="no">
+              {selectedSubject || 'No subjects available'}
+            </Text>
+            <Ionicons name="chevron-down" size={18} color={theme.secondary} importantForAccessibility="no" />
           </TouchableOpacity>
-        </Modal>
-      </View>
+
+          <Modal visible={showDropdown} transparent animationType="fade" onRequestClose={() => setShowDropdown(false)}>
+            <TouchableOpacity
+              style={styles.modalBackdrop}
+              activeOpacity={1}
+              onPressOut={() => setShowDropdown(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Close subject selection menu"
+            >
+              <View
+                style={[styles.modalListContainer, { backgroundColor: theme.background, borderColor: theme.secondary }]}
+                onStartShouldSetResponder={() => true}
+              >
+                <Text
+                  style={[styles.modalListHeader, { color: theme.text, backgroundColor: theme.iconBg, borderColor: theme.primary }]}
+                  accessibilityRole="header"
+                >
+                  Select a Subject
+                </Text>
+                <ScrollView style={{ maxHeight: 350 }}>
+                  {subjects.map((sub) => (
+                    <TouchableOpacity
+                      key={sub}
+                      style={[styles.dropdownItem, { borderBottomColor: theme.secondary }]}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setSelectedSubject(sub);
+                        setShowDropdown(false);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: selectedSubject === sub }}
+                      accessibilityLabel={sub}
+                    >
+                      <Text
+                        style={[styles.dropdownItemText, { color: theme.secondary }, selectedSubject === sub && { color: theme.primary, fontWeight: '700' }]}
+                        importantForAccessibility="no"
+                      >
+                        {sub}
+                      </Text>
+                      {selectedSubject === sub && <Ionicons name="checkmark" size={16} color={theme.primary} importantForAccessibility="no" />}
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+            </TouchableOpacity>
+          </Modal>
+        </View>
+      )}
 
       {/* 3. Tab Contents */}
       {activeTab === 'attendance' ? (
-        <AttendanceView fullData={fullData} selectedSubject={selectedSubject} subjects={subjects} />
+        <AttendanceView stats={attendanceStats} />
       ) : (
         <PredictView fullData={fullData} selectedSubject={selectedSubject} />
       )}
@@ -179,143 +185,45 @@ export default function AttendanceScreen({ navigation }) {
   );
 }
 
-// ==========================================
-// 1. ATTENDANCE VIEW CONTENT
-// ==========================================
-function AttendanceView({ fullData, selectedSubject, subjects }) {
+function AttendanceView({ stats }) {
   const { theme } = useTheme();
 
-  const getValue = (row, ...keys) => {
-    for (const key of keys) {
-      if (row[key] !== undefined && row[key] !== null && row[key] !== "") return row[key];
-    }
-    return '-';
-  };
-
-  const getRowAccessibilityLabel = (row, isHeaderRow) => {
-    if (isHeaderRow) return 'Table header row';
-    const [month, lecAtt, lecTotal, pracAtt, pracTotal] = row;
-    let label = `In ${month}, `;
-    if (lecAtt !== '-' && lecTotal !== '-') label += `you attended ${lecAtt} out of ${lecTotal} theory classes. `;
-    if (pracAtt !== '-' && pracTotal !== '-') label += `You attended ${pracAtt} out of ${pracTotal} practical classes.`;
-    return label;
-  };
-
-  const grid = useMemo(() => {
-    if (!selectedSubject || !fullData) return [];
-    
-    let formattedGrid = [];
-    formattedGrid.push(['Month', 'Lec Total', 'Lec Att.', 'Prac Total', 'Prac Att.']);
-    
-    const theoryRows = fullData.theory?.[selectedSubject] || [];
-    const tutorialRows = fullData.practical?.[selectedSubject] || [];
-    const mergedByMonth = {};
-    
-    const addRowsToMap = (rows, type) => {
-      if (!Array.isArray(rows)) return;
-      rows.forEach(row => {
-        const month = row.MONTH || row.Month || 'Unknown';
-        if (!mergedByMonth[month]) mergedByMonth[month] = { month, lecAtt: '-', lecTotal: '-', pracAtt: '-', pracTotal: '-' };
-
-        if (type === 'theory') {
-          mergedByMonth[month].lecAtt = getValue(row, 'Final Lect. Attended', 'LECT_ATTD', 'Lecture Attended');
-          mergedByMonth[month].lecTotal = getValue(row, 'Final Lect. Held', 'LECT_HELD', 'Lecture Delivered');
-        } else if (type === 'practical') {
-          mergedByMonth[month].pracAtt = getValue(row, 'Final Lect. Attended', 'LECT_ATTD', 'Lecture Attended');
-          mergedByMonth[month].pracTotal = getValue(row, 'Final Lect. Held', 'LECT_HELD', 'Lecture Delivered');
-        }
-      });
-    };
-
-    addRowsToMap(theoryRows, 'theory');
-    addRowsToMap(tutorialRows, 'practical');
-
-    Object.values(mergedByMonth).forEach(data => {
-      formattedGrid.push([data.month, data.lecTotal, data.lecAtt, data.pracTotal, data.pracAtt]);
-    });
-    
-    return formattedGrid;
-  }, [selectedSubject, fullData]);
-
-  const COLS = 5;
-
   return (
-    <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
-      {(!fullData || subjects.length === 0) ? (
-        <Animatable.View 
-          style={styles.centerContainer} 
-          accessible={true} 
-          accessibilityRole="alert"
-          accessibilityLabel="No record found. Attendance data is empty, kindly verify it on portal in case of an error."
-          animation='zoomIn' 
-          duration={500} 
-          useNativeDriver
-        > 
-          <View style={[styles.emptyIconCtx, { backgroundColor: theme.card + 'A0' }]} importantForAccessibility="no-hide-descendants">
-            <Ionicons name="calendar-outline" size={48} color={theme.primary} style={{ opacity: 0.8 }} />
-          </View>
-          <Text style={[styles.emptyTitle, { color: theme.text }]} importantForAccessibility="no">No Record Found</Text>
-          <Text style={[styles.emptySub, { color: theme.secondary }]} importantForAccessibility="no">Attendance data is empty, kindly verify it on portal in case of an error.</Text>
-        </Animatable.View>
+    <ScrollView
+      style={styles.tabScrollView}
+      contentContainerStyle={styles.attendanceContent}
+      showsVerticalScrollIndicator={false}
+    >
+      <AttendanceSummaryCard stats={stats} />
+      {stats.subjects.length > 0 ? (
+        <>
+          <Text style={[styles.subjectListTitle, { color: theme.text }]} accessibilityRole="header">
+            Attendance by subject
+          </Text>
+          {stats.subjects.map((subjectStats) => (
+            <SubjectAttendanceCard key={subjectStats.subject} stats={subjectStats} />
+          ))}
+        </>
       ) : (
-        <View>
-          <View 
-            style={[styles.tableContainer, { borderColor: theme.secondary }]} 
-            accessibilityRole="summary"
-            accessibilityLabel={`Attendance records for ${selectedSubject}`}
-          >
-            {grid.map((row, rIdx) => {
-              const isHeaderRow = rIdx === 0;
-              return (
-                <View 
-                  key={`row-${rIdx}`} 
-                  style={[styles.tableRow, { backgroundColor: theme.card }]} 
-                  accessible={true} 
-                  accessibilityLabel={getRowAccessibilityLabel(row, isHeaderRow)}
-                >
-                  {row.map((cell, cIdx) => {
-                    const isRowHeader = cIdx === 0 && !isHeaderRow;
-                    return (
-                      <View 
-                        key={`cell-${rIdx}-${cIdx}`} 
-                        style={[styles.tableCell, { borderColor: theme.secondary }, isHeaderRow && { backgroundColor: theme.primary + '20' }, cIdx === COLS - 1 && styles.tableCellLast]}
-                        importantForAccessibility="no-hide-descendants" // Text handled by row wrapper
-                      >
-                        <Text style={[styles.cellText, { color: theme.text }, isHeaderRow && { color: theme.text, fontWeight: '700', fontSize: 10 }, isRowHeader && { fontWeight: '600' }]} numberOfLines={1} adjustsFontSizeToFit>{cell}</Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              );
-            })}
+        <Animatable.View
+          style={[styles.emptyCard, { backgroundColor: theme.card }]}
+          accessible
+          accessibilityRole="alert"
+          accessibilityLabel="No monthly subject attendance records were found. Verify your attendance on the college portal."
+          animation="zoomIn"
+          duration={500}
+          useNativeDriver
+        >
+          <View style={[styles.emptyIconCtx, { backgroundColor: theme.background }]} importantForAccessibility="no-hide-descendants">
+            <Ionicons name="calendar-outline" size={42} color={theme.primary} />
           </View>
-
-          {fullData.theory_percentage && (
-            <View 
-              style={[styles.footerInfo, { backgroundColor: theme.card + 'A0' }]}
-              accessible={true}
-              accessibilityLabel={`Overall theory attendance is ${fullData.theory_percentage} percent`}
-            >
-              <Ionicons name="pie-chart" size={20} color={theme.primary} importantForAccessibility="no" />
-              <Text style={[styles.footerText, { color: theme.primary }]} importantForAccessibility="no">
-                Theory Attendance: <Text style={{ fontWeight: 'bold' }}>{fullData.theory_percentage}%</Text>
-              </Text>
-            </View>
-          )}
-          
-          {fullData.practical_percentage && (
-            <View 
-              style={[styles.footerInfo, { backgroundColor: theme.card + 'A0', marginTop: 10 }]}
-              accessible={true}
-              accessibilityLabel={`Overall practical attendance is ${fullData.practical_percentage} percent`}
-            >
-              <Ionicons name="pie-chart" size={20} color={theme.primary} importantForAccessibility="no" />
-              <Text style={[styles.footerText, { color: theme.primary }]} importantForAccessibility="no">
-                Practical Attendance: <Text style={{ fontWeight: 'bold' }}>{fullData.practical_percentage}%</Text>
-              </Text>
-            </View>
-          )}
-        </View>
+          <Text style={[styles.emptyTitle, { color: theme.text }]} importantForAccessibility="no">
+            No subject records found
+          </Text>
+          <Text style={[styles.emptySub, { color: theme.secondary }]} importantForAccessibility="no">
+            Verify your attendance on the college portal and sync again.
+          </Text>
+        </Animatable.View>
       )}
     </ScrollView>
   );
@@ -392,7 +300,11 @@ function PredictView({ fullData, selectedSubject }) {
   }, [currentStats, attendCount, bunkCount, theme]);
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView
+      style={styles.tabScrollView}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: 48 }}
+    >
       
       {/* Type toggle (Theory vs Practical) */}
       <Animatable.View animation='fadeInRight' duration={500} useNativeDriver style={{ marginBottom: 15 }}>
@@ -589,7 +501,7 @@ function PredictView({ fullData, selectedSubject }) {
 // 3. CONSOLIDATED STYLES
 // ==========================================
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: 16, paddingTop: 10 },
+  container: { flex: 1, minHeight: 0, paddingHorizontal: 16, paddingTop: 10 },
   tabContainer: { flexDirection: 'row', borderRadius: 16, padding: 5, marginBottom: 15, borderWidth: 0.5 },
   tabButton: { flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center' },
   tabActive: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, elevation: 2 },
@@ -599,6 +511,9 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 8 },
   emptySub: { fontSize: 14, textAlign: 'center', lineHeight: 20 },
   emptyCard: { padding: 30, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginTop: 20 },
+  tabScrollView: { flex: 1, minHeight: 0 },
+  attendanceContent: { flexGrow: 1, paddingBottom: 48 },
+  subjectListTitle: { fontSize: 17, fontWeight: '800', marginBottom: 10 },
   sectionLabel: { fontSize: 14, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 },
   controlsRow: { marginBottom: 15, zIndex: 10 },
   selectLabel: { fontSize: 13, marginBottom: 8, fontWeight: '600' },
@@ -609,11 +524,6 @@ const styles = StyleSheet.create({
   modalListHeader: { fontSize: 12, fontWeight: 'bold', textTransform: 'uppercase', padding: 16, borderBottomWidth: 0.5 },
   dropdownItem: { paddingVertical: 16, paddingHorizontal: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 0.5 },
   dropdownItemText: { fontSize: 15 },
-  tableContainer: { overflow: 'hidden', borderRadius: 12, borderWidth: 0.5, marginBottom: 20 },
-  tableRow: { flexDirection: 'row' },
-  tableCell: { flex: 1, paddingVertical: 10, paddingHorizontal: 1, borderRightWidth: 0.5, alignItems: 'center', justifyContent: 'center' },
-  tableCellLast: { borderRightWidth: 0 },
-  cellText: { fontSize: 13, textAlign: 'center' },
   compactPill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 14, borderRadius: 12, borderWidth: 1 },
   compactPillText: { fontSize: 15, fontWeight: '700' }, 
   statusCard: { flexDirection: 'row', padding: 15, paddingBottom: 0 },
@@ -633,6 +543,5 @@ const styles = StyleSheet.create({
   resultLabel: { fontSize: 14, color: 'rgba(255,255,255,0.8)', fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 5 },
   resultVal: { fontSize: 48, color: '#FFF', fontWeight: '900', marginBottom: 5 },
   resultSub: { fontSize: 13, color: 'rgba(255,255,255,0.9)', fontWeight: '500' },
-  footerInfo: { padding: 14, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   infoText: { fontSize: 14, fontWeight: '700', letterSpacing: 0.5, marginBottom: 5, textAlign: 'center' }
 });

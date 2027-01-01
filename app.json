@@ -2,11 +2,11 @@
   "expo": {
     "name": "ArsdSaathi",
     "slug": "arsdsaathi",
-    "version": "2.2.1",
+    "version": "2.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "arsdsaathi",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.keshav.arsdsaathi"
@@ -17,22 +17,7 @@
         "foregroundImage": "./assets/images/icon.png"
       },
       "package": "com.keshav.arsdsaathi",
-      "versionCode": 10,
-      "intentFilters": [
-        {
-          "action": "VIEW",
-          "autoVerify": true,
-          "data": [
-            {
-              "scheme": "arsdsaathi"
-            }
-          ],
-          "category": [
-            "BROWSABLE",
-            "DEFAULT"
-          ]
-        }
-      ]
+      "versionCode": 11
     },
     "plugins": [
       [
@@ -58,13 +43,10 @@
         }
       ],
       "expo-font",
-      "expo-router"
+      "expo-sharing",
+      "expo-status-bar"
     ],
-    "experiments": {
-      "typedRoutes": true
-    },
     "extra": {
-      "router": {},
       "eas": {
         "projectId": "46d75500-c0b1-4209-be34-625a90ced4d1"
       }

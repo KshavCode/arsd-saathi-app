@@ -1,36 +1,59 @@
-import { Colors } from '@/constants/themeStyle';
 import { toastConfig } from '@/constants/toastConfig';
+import { ThemeProvider } from '@/context/ThemeContext';
+import { useTheme } from '@/hooks/useTheme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
-import React, { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 
 import Attendance from './attendance';
 import Details from './details';
 import Faq from './faq';
+import HelpDesk from './helpdesk';
 import Home from './home';
-import Login from './index';
-import Notice from './notice';  
+import Login from './login';
+import Notice from './notice';
+import Scholarship from './scholarship';
 import Timetable from './timetable';
 import Whatsnew from './whatsnew';
-import HelpDesk from './helpdesk';
-import Scholarship from './scholarship';
-
-import { ThemeContext, ThemeProvider } from '@/context/ThemeContext';
 
 const Stack = createStackNavigator();
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
-const TWO_DAYS = 2 * 24 * 60 * 60 * 1000;
+
+const linking = {
+  config: {
+    screens: {
+      Login: 'login',
+      Home: 'home',
+      Attendance: 'attendance',
+      Details: 'details',
+      Helpdesk: 'helpdesk',
+      Notice: 'notice',
+      Timetable: 'timetable',
+      Faq: 'faq',
+      Scholarship: 'scholarship',
+      Whatsnew: 'whatsnew',
+    },
+  },
+};
+
+const getDayMonthKey = (timestampMs) => {
+  if (!timestampMs) return null;
+  const d = new Date(Number(timestampMs));
+  if (isNaN(d.getTime())) return null;
+  return `${d.getDate()}-${d.getMonth() + 1}`;
+};
 
 export default function Stack1() {
   return (
-  <>
-    <ThemeProvider>
+    <>
+      <ThemeProvider>
         <StackContent />
-    </ThemeProvider>
-    <Toast config={toastConfig}/>
-  </>
+      </ThemeProvider>
+      <Toast config={toastConfig} />
+    </>
   );
 }
 
@@ -38,7 +61,7 @@ function StackContent() {
   const [isAppReady, setIsAppReady] = useState(false);
   const [initialRoute, setInitialRoute] = useState('Login');
   const [homeParams, setHomeParams] = useState({ requiresSync: false });
-  const { isDarkMode } = useContext(ThemeContext)
+  const { theme } = useTheme();
 
   useEffect(() => {
     const verifySession = async () => {
@@ -47,60 +70,69 @@ function StackContent() {
         const credentialsStr = await AsyncStorage.getItem('USER_CREDENTIALS');
         const loginTimestampStr = await AsyncStorage.getItem('LOGIN_TIMESTAMP');
         const dataTimestampStr = await AsyncStorage.getItem('DATA_TIMESTAMP');
+
         if (!credentialsStr || !loginTimestampStr) {
-            setInitialRoute('Login');
-        } 
-        else {
-          const loginAge = now - parseInt(loginTimestampStr);
+          setInitialRoute('Login');
+        } else {
+          const loginAge = now - parseInt(loginTimestampStr, 10);
           if (loginAge > THIRTY_DAYS) {
-              await AsyncStorage.multiRemove(['USER_CREDENTIALS', 'LOGIN_TIMESTAMP']);
-              setInitialRoute('Login');
+            await AsyncStorage.multiRemove(['USER_CREDENTIALS', 'LOGIN_TIMESTAMP']);
+            setInitialRoute('Login');
           } else {
-              setInitialRoute('Home');
-              const dataAge = now - parseInt(dataTimestampStr || "0");
-              if (dataAge > TWO_DAYS) setHomeParams({ requiresSync: true });
+            setInitialRoute('Home');
+            const todayKey = getDayMonthKey(now);
+            const lastSyncKey = getDayMonthKey(dataTimestampStr);
+
+            if (lastSyncKey !== todayKey) {
+              setHomeParams({ requiresSync: true });
+            }
           }
         }
-      } 
-      catch (error) {
-        setInitialRoute('Login'); 
-        console.log(error)
-      } 
-      finally {
+      } catch (error) {
+        setInitialRoute('Login');
+        console.log(error);
+      } finally {
         setIsAppReady(true);
       }
     };
     verifySession();
   }, []);
 
-    const currentBackgroundColor = isDarkMode ? Colors.lostInBlue.background : Colors.Default.background;
-    if (!isAppReady) {
-      return (
-        <View style={{ flex: 1, backgroundColor: currentBackgroundColor, justifyContent: 'center', alignItems: 'center' }}>
-          <ActivityIndicator size="large" color={isDarkMode ? Colors.lostInBlue.primary : Colors.Default.primary} />
-        </View>
-      );
-    }
-
+  if (!isAppReady) {
     return (
-      <Stack.Navigator 
+      <View style={{ flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color={theme.primary} />
+      </View>
+    );
+  }
+
+  return (
+    <NavigationContainer linking={linking}>
+      <Stack.Navigator
         initialRouteName={initialRoute}
-        screenOptions={{ 
+        screenOptions={{
           headerShown: false,
           animation: 'slide_from_right',
           detachPreviousScreen: false,
+          freezeOnBlur: true,
         }}
       >
-          <Stack.Screen name="Login" component={Login} />
-          <Stack.Screen name="Home" component={Home} initialParams={homeParams} />
-          <Stack.Screen name="Attendance" component={Attendance} initialParams={homeParams} />        
-          <Stack.Screen name="Details" component={Details} initialParams={homeParams} />
-          <Stack.Screen name="Helpdesk" component={HelpDesk} initialParams={homeParams} />
-          <Stack.Screen name="Notice" component={Notice} initialParams={homeParams} />
-          <Stack.Screen name="Timetable" component={Timetable} initialParams={homeParams} />
-          <Stack.Screen name="Faq" component={Faq} initialParams={homeParams} />
-          <Stack.Screen name="Scholarship" component={Scholarship} initialParams={homeParams} />
-          <Stack.Screen name="Whatsnew" component={Whatsnew} initialParams={homeParams} />
+        <Stack.Screen name="Login" component={Login} />
+        <Stack.Screen name="Home" component={Home} initialParams={homeParams} />
+        <Stack.Screen
+          name="Attendance"
+          component={Attendance}
+          initialParams={homeParams}
+          options={{ cardStyle: { flex: 1, minHeight: 0 } }}
+        />
+        <Stack.Screen name="Details" component={Details} initialParams={homeParams} />
+        <Stack.Screen name="Helpdesk" component={HelpDesk} initialParams={homeParams} />
+        <Stack.Screen name="Notice" component={Notice} initialParams={homeParams} />
+        <Stack.Screen name="Timetable" component={Timetable} initialParams={homeParams} />
+        <Stack.Screen name="Faq" component={Faq} initialParams={homeParams} />
+        <Stack.Screen name="Scholarship" component={Scholarship} initialParams={homeParams} />
+        <Stack.Screen name="Whatsnew" component={Whatsnew} initialParams={homeParams} />
       </Stack.Navigator>
-    );
+    </NavigationContainer>
+  );
 }
