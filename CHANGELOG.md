@@ -1,19 +1,21 @@
-# ArsdSaathi v2.2 is now available!
+# ArsdSaathi v2.3 is now available!
 
 ## 💫 What's New?
 
-- **Fast Loading**: Now enjoy smoother and faster login to home screen!
-- **Today's Schedule Attendance Badges**: Live color-coded attendance badges (Green ≥ 75%, Amber 67–74%, Red < 67% ) right on your upcoming class cards on the Home screen.
-- **Full Subject List & Custom Subjects**: The Timetable creator now combines subjects from both attendance and faculty records with smart deduplication. Added an **Add Custom** button for newly registered VAC, SEC, and GE papers.
-- **Haptic Feedback**: Feel every interaction with native haptic feedback across timetable day selectors, tab switches, attendance predictor steppers, and low attendance alerts.
-- **Play Store Ready Performance**: Under-the-hood battery and memory optimizations
+- **Themes Rework**: App now adapts dynamically to your system appearance!
+- **Attendance Table Rework**: Introduced a cleaner and visual based layout for viewing attendance.
+- **Notices & Chatbot Without Login**: Relocated both Notices and the ArsdSaathi chatbot to the login page as well.
+- **FAQ Search Bar**: Search across the entire ArsdSaathi FAQ question bank instantly using keywords.
+- **Daily Auto-Sync**: App now refreshes your data daily instead of once every two days.
+- **In-App Issue Modals**: Report issues directly with categorized feedback, and view the Terms & Conditions and Privacy Policy right inside the app.
 
 ## 🔍 Fixes & Improvements
 
-- **Login Rejection & Timeout Handling**: Incorrect credentials or portal network timeouts now display clear error alerts directly on the login screen instead of failing silently.
-- **Incomplete Timetable Subjects**: Fixed an issue where subjects were missing if certain faculty members hadn't uploaded attendance yet.
-- **Memory Leaks & Battery Drain**: Added network request abort controllers and eliminated duplicate background fetches, ensuring smooth multitasking and prolonged battery life.
-- **Accessibility Enhancements**: Screen readers now announce subject attendance percentages and live class details accurately.
+- **Data Fetching Speed**: Significant optimization in speed for the new layout (-92.42%)
+- **Upgraded App Framework**: Updated Expo SDK to 57 which supports newer Android versions with smoother overall performance.
+- **Memory Leaks & Battery Drain**: Resolved memory leaks and redundant network requests for better battery life and app stability.
+- **HelpDesk Phone Numbers**: Added automatic clipboard copy as a fallback when tapping phone numbers on restricted Android versions.
+- **Play Store Footer Shortcut**: Tapping the app name in the footer now opens the Play Store listing for easy sharing and update checks.
 
 ## 📦 How to Install
 
